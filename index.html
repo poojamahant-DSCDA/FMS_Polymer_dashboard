@@ -428,10 +428,6 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
       <span id="refreshLbl">Refresh data</span>
     </button>
-    <button class="btn ghost sm" id="setupBtn" type="button" title="Setup and data connection guide">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 8v.01M11 12h1v5h1"/></svg>
-      Setup guide
-    </button>
   </div>
 </header>
 
@@ -1973,14 +1969,12 @@ function bootError(err) {
   document.getElementById('bootSpinner').classList.add('hidden');
   const isConfig = code === 'NOT_CONFIGURED';
   document.getElementById('bootTitle').textContent = isConfig ? 'Connect the dashboard to your Google Sheet' : 'Could not load data from Google Sheets';
-  document.getElementById('bootMsg').textContent = isConfig ? 'The Apps Script URL is not set in this file yet. Open the Setup guide and paste your /exec URL into CONFIG.APPS_SCRIPT_URL.' : 'The dashboard did not load any figures, so no zeros are shown. Check the message below and try again.';
+  document.getElementById('bootMsg').textContent = isConfig ? 'The Apps Script URL is not configured in this file. Update CONFIG.APPS_SCRIPT_URL and reload the dashboard.' : 'The dashboard did not load any figures, so no zeros are shown. Check the message below and try again.';
   const errEl = document.getElementById('bootErr');
   errEl.textContent = msg;
   errEl.classList.remove('hidden');
   const acts = document.getElementById('bootActs');
-  acts.innerHTML = '<button class="btn" type="button" id="bootSetup">' + (isConfig ? 'Open Setup guide' : 'Setup guide') + '</button>' +
-    '<button class="btn" type="button" id="bootRetry">Retry</button>';
-  document.getElementById('bootSetup').addEventListener('click', openSetup);
+  acts.innerHTML = '<button class="btn" type="button" id="bootRetry">Retry</button>';
   document.getElementById('bootRetry').addEventListener('click', function () { refreshData(false); });
 }
 function showMsgBanner(kind, text) {
@@ -2064,7 +2058,6 @@ function bindEvents() {
   document.getElementById('refreshBtn').addEventListener('click', function () { refreshData(); });
   document.getElementById('downloadReportBtn').addEventListener('click', function () { printDashboardReport(APP.view === 'cust' ? 'cust' : 'ops'); });
   document.getElementById('downloadFullReportBtn').addEventListener('click', function () { printDashboardReport('full'); });
-  document.getElementById('setupBtn').addEventListener('click', openSetup);
   document.getElementById('setupClose').addEventListener('click', closeSetup);
   document.getElementById('setupModal').addEventListener('click', function (ev) { if (ev.target === ev.currentTarget) closeSetup(); });
   document.getElementById('opsReset').addEventListener('click', function () {
