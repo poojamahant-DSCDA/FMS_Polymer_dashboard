@@ -397,6 +397,13 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
   a{color:inherit;text-decoration:none}
 }
 
+
+.fgroup select[multiple]{min-width:150px;max-width:210px;min-height:64px;border:1px solid var(--border);border-radius:8px;padding:4px;background:var(--card);color:var(--text);font:inherit}
+.inline-filter{display:flex;align-items:center;gap:8px;margin:2px 0 10px;color:var(--muted);font-size:12px}
+.subheading{font-size:13px;color:var(--navy);margin:12px 0 6px}
+.tbl-filters{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 7px}.tbl-filter{max-width:170px;border:1px solid var(--border);border-radius:7px;padding:6px 8px;background:var(--card);color:var(--text);font:inherit;font-size:12px}
+.summary-filter{cursor:pointer;border:0;font:inherit;text-align:left}
+.pivot th:nth-child(3),.pivot td:nth-child(3){display:none}.pivot-leaf{display:none}
 </style>
 </head>
 <body>
@@ -428,6 +435,10 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
       <span id="refreshLbl">Refresh data</span>
     </button>
+    <button class="btn ghost sm" id="setupBtn" type="button" title="Setup and data connection guide">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 8v.01M11 12h1v5h1"/></svg>
+      Setup guide
+    </button>
   </div>
 </header>
 
@@ -444,6 +455,12 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
     <div class="filters" id="opsFilters">
       <div class="fgroup"><label>Customer</label><div class="dropdown" id="ddOpsCustomer"></div></div>
       <div class="fgroup"><label>Source</label><div class="dropdown" id="ddOpsSource"></div></div>
+      <div class="fgroup"><label>Division</label><div class="dropdown" id="ddOpsDivision"></div></div>
+      <div class="fgroup"><label>Status</label><div class="dropdown" id="ddOpsStatus"></div></div>
+      <div class="fgroup"><label>Customers (multi-select)</label><select id="opsCustomersMulti" multiple size="3" aria-label="Select multiple customers"></select></div>
+      <div class="fgroup"><label>Months (multi-select)</label><select id="opsMonthsMulti" multiple size="3" aria-label="Select multiple months"></select></div>
+      <div class="fgroup"><label>Saved customer groups</label><select id="opsCustomerGroup"><option value="">Saved groups</option></select></div>
+      <button class="btn sm" id="opsSaveGroup" type="button">Save group</button>
       <div class="fgroup date"><label>Date range &ndash; from</label><input type="date" id="opsFrom" aria-label="Order date from"></div>
       <div class="fgroup date"><label>Date range &ndash; to</label><input type="date" id="opsTo" aria-label="Order date to"></div>
       <div class="fgroup"><label>Month</label><div class="dropdown" id="ddOpsMonth"></div></div>
@@ -460,7 +477,8 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
       <div class="kpi"><div class="kl">Dispatched Qty</div><div class="kv" id="kpiOpsDispatched">—</div><div class="kc">MT dispatched</div></div>
       <div class="kpi"><div class="kl">Fill Rate %</div><div class="kv" id="kpiOpsFill">—</div><div class="kc">Dispatched &divide; Order Qty</div></div>
       <div class="kpi"><div class="kl">Confirmed Qty</div><div class="kv" id="kpiOpsConfirmed">—</div><div class="kc">MT confirmed</div></div>
-      <div class="kpi"><div class="kl">Pending Qty</div><div class="kv" id="kpiOpsPending">—</div><div class="kc">MT pending</div></div>
+      <div class="kpi"><div class="kl">Pending Qty</div><div class="kv" id="kpiOpsPending">—</div><div class="kc">Open, non-completed MT</div></div>
+      <div class="kpi"><div class="kl">On-time %</div><div class="kv" id="kpiOpsOnTime">—</div><div class="kc">Across stages with planned and actual dates</div></div>
     </div>
 
     <div class="grid row2 mb14">
@@ -470,10 +488,22 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
       </div>
       <div class="panel">
         <h2>Top 10 most-delayed orders <span class="sub">overall = dispatch delay (days)</span></h2>
+        <div class="inline-filter"><label for="topDelayMinDays">More than (days)</label><input id="topDelayMinDays" type="number" min="0" value="0" style="width:78px"></div>
         <div id="tblTopDelayed"></div>
       </div>
     </div>
 
+    <div class="grid row2 mb14">
+      <div class="panel">
+        <h2>Needs action today <span class="sub">open orders older than the action threshold</span></h2>
+        <div class="inline-filter"><label for="opsActionDays">Stuck more than (days)</label><input id="opsActionDays" type="number" min="1" max="365" value="3" style="width:78px"></div>
+        <div id="tblNeedsAction"></div>
+      </div>
+      <div class="panel">
+        <h2>Plant vs Depot lead times <span class="sub">average lifting-to-dispatch elapsed days</span></h2>
+        <div class="chart-wrap" id="wrapPlantDepot" style="height:260px"><canvas id="chartPlantDepot"></canvas></div>
+      </div>
+    </div>
     <div class="grid row2 mb14">
       <div class="panel">
         <h2>Orders by status <span class="sub">order rows</span></h2>
@@ -527,6 +557,13 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
       <div class="fgroup"><label>Customer</label><div class="dropdown" id="ddCustCustomer"></div></div>
       <div class="fgroup"><label>Month</label><div class="dropdown" id="ddCustMonth"></div></div>
       <div class="fgroup"><label>Division</label><div class="dropdown" id="ddCustDivision"></div></div>
+      <div class="fgroup"><label>Source</label><div class="dropdown" id="ddCustSource"></div></div>
+      <div class="fgroup date"><label>Date range – from</label><input type="date" id="custFrom" aria-label="Customer order date from"></div>
+      <div class="fgroup date"><label>Date range – to</label><input type="date" id="custTo" aria-label="Customer order date to"></div>
+      <div class="fgroup"><label>Customers (multi-select)</label><select id="custCustomersMulti" multiple size="3" aria-label="Select multiple customers"></select></div>
+      <div class="fgroup"><label>Months (multi-select)</label><select id="custMonthsMulti" multiple size="3" aria-label="Select multiple months"></select></div>
+      <div class="fgroup"><label>Saved customer groups</label><select id="custCustomerGroup"><option value="">Saved groups</option></select></div>
+      <button class="btn sm" id="custSaveGroup" type="button">Save group</button>
       <div class="filter-actions">
         <button class="btn" id="custReset" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Reset filters
@@ -538,7 +575,7 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
       <div class="kpi"><div class="kl">Credit Limit</div><div class="kv" id="kpiCustLimit">—</div><div class="kc" id="kpiCustLimitCap">&#8377;</div></div>
       <div class="kpi"><div class="kl">Balance Limit</div><div class="kv" id="kpiCustBalance">—</div><div class="kc">Credit Limit &minus; Used</div></div>
       <div class="kpi"><div class="kl">Used (Exposure)</div><div class="kv" id="kpiCustUsed">—</div><div class="kc" id="kpiCustUsedCap">Includes first customer row</div></div>
-      <div class="kpi red" title="Pending invoices due before today (D2C tab)">
+      <div class="kpi" id="kpiOverdueCard" title="Pending invoices due before today (D2C tab)">
         <div class="kl">Overdue Amount</div><div class="kv" id="kpiCustOverdue">—</div><div class="kc" id="kpiCustOverdueCap">&#8377; &middot; Due before today</div>
         <div class="kbadge"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2v2Zm0-4h-2V7h2v6Z"/></svg></div>
       </div>
@@ -565,8 +602,8 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
 
     <div class="grid rowfull mb14">
       <div class="panel">
-        <h2>Division-wise targets vs dispatch <span class="sub">dispatch counted in order month</span></h2>
-        <div id="tblTargets"></div>
+        <h2>MOU pacing <span class="sub">Ahead / Behind against monthly MOU pace, plus MOUs with no lifting</span></h2>
+        <div id="tblTargets"></div><h3 class="subheading">MOUs with nothing lifted</h3><div id="tblMouNoLift"></div>
       </div>
     </div>
 
@@ -577,6 +614,10 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
         <div class="alert-strip" id="creditAlerts"></div>
         <div id="tblCreditUtil"></div>
         <div class="note">Utilisation = Used (Exposure) &divide; Credit Limit. A negative exposure is a customer credit balance (advance). Near limit = 80% or more of the credit limit. Credit rows with no division are included in customer totals here.</div>
+      </div>
+      <div class="panel">
+        <h2>Credit vs open orders <span class="sub">open order quantity compared with available credit</span></h2>
+        <div id="tblCreditOpen"></div>
       </div>
       <div class="panel">
         <h2>Customer fulfilment vs exposure <span class="sub">cross-dashboard view</span></h2>
@@ -668,8 +709,8 @@ const APP = {
   loadedOnce: false,
   view: 'ops',
   state: {
-    ops: { customer: '', source: '', from: '', to: '', month: '', detailGroup: 'half' },
-    cust: { customer: '', month: '', division: '' }
+    ops: { customer: '', source: '', division: '', status: '', from: '', to: '', month: '', months: [], customers: [], detailGroup: 'half' },
+    cust: { customer: '', month: '', division: '', source: '', from: '', to: '', months: [], customers: '' }
   },
   charts: {},
   ready: false
@@ -779,9 +820,12 @@ function tsLabel(d) {
 }
 
 /* ---------------- business mapping helpers (match spreadsheet formulas) ---------------- */
+let CUSTOMER_ALIASES = new Map();
 function normCust(name) {
   const c = txt(name);
   if (!c) return '';
+  const aliasKey = c.toUpperCase().replace(/\s+/g, ' ').trim();
+  if (CUSTOMER_ALIASES.has(aliasKey)) return CUSTOMER_ALIASES.get(aliasKey);
   if (/^(K\.L\.J POLYMERS PRIVATE LIMITED\.?|KLJ POLYMERS & CHEMICALS LTD\.?)$/i.test(c)) return 'K.L.J';
   if (/^(HIMALAYAN POLYMER INDUSTRIES|HIMALAYAN POLYPACK PRIVATE\. LIMITED|HIMALAYAN PACKAGING INDUSTRIES P L)$/i.test(c)) return 'HIMALAYAN';
   if (/^(A\.G\.INDUSTRIES \(P\) LTD\.?|AG INDUSTRIES \(BAWAL\) PVT\. LTD\.?)$/i.test(c)) return 'AG';
@@ -835,6 +879,11 @@ function parseExposure(v) {
 function buildModel(payload) {
   const todayS = todaySerial();
   const nowS = nowSerial();
+  CUSTOMER_ALIASES = new Map();
+  (payload.aliases || []).forEach(function (r) {
+    const alias = txt(r[0]), canonical = txt(r[1]);
+    if (alias && canonical) CUSTOMER_ALIASES.set(alias.toUpperCase().replace(/\s+/g, ' ').trim(), canonical);
+  });
 
   if (!Array.isArray(payload.fms) || payload.fms.length === 0) {
     throw apiError('NO_DATA', 'The FMS worksheet returned no order rows. Check that the spreadsheet still has the FMS tab with order data.');
@@ -842,6 +891,8 @@ function buildModel(payload) {
 
   const matDiv = new Map();
   (payload.materialMap || []).forEach(function (r) { const m = txt(r[0]); const d = txt(r[1]); if (m && d) matDiv.set(m, d); });
+  const suppliedGradeDivisions = { '46GP009':'HDLL','45GP004':'HDLL','54GB012':'HDLL','JF18030L':'HDLL','F17030':'HDLL','M24200':'HDLL','JD19010':'HDLL','J1020FF20':'LDPE','J24FX030':'LDPE','24FS040':'LDPE','SRM17N':'PP','SRM100N':'PP','SRM60N':'PP','N110MG':'PP','B033MG':'PP','B030MG':'PP','PVC 1230P':'PVC','1230P H':'PVC','S-70 I':'PVC','G5801 Q':'PET' };
+  Object.keys(suppliedGradeDivisions).forEach(function (m) { if (!matDiv.has(m)) matDiv.set(m, suppliedGradeDivisions[m]); });
 
   const orders = [];
   (payload.fms || []).forEach(function (r) {
@@ -865,8 +916,8 @@ function buildModel(payload) {
       lifPlnPlan: numOrNull(r[18]), lifPlnAct: numOrNull(r[19]),
       dispDepPlan: numOrNull(r[20]), dispDepAct: numOrNull(r[21]),
       dispPlnPlan: numOrNull(r[22]), dispPlnAct: numOrNull(r[23]),
-      orderMonth: monthKeyFromSerial(date),
-      orderMonthSerial: monthSerialFromKey(monthKeyFromSerial(date))
+      orderMonth: monthKeyFromSerial(date) || txt(r[11]),
+      orderMonthSerial: monthSerialFromKey(monthKeyFromSerial(date) || txt(r[11]))
     };
     orders.push(o);
   });
@@ -956,6 +1007,7 @@ function renderTable(host, cfg) {
       tools.appendChild(inp);
     }
     const cnt = document.createElement('span'); cnt.className = 'tbl-count'; tools.appendChild(cnt);
+    const filterHost = document.createElement('div'); filterHost.className = 'tbl-filters'; host.appendChild(filterHost);
     host.appendChild(tools);
     const scroll = document.createElement('div'); scroll.className = 'tbl-scroll'; host.appendChild(scroll);
     const table = document.createElement('table'); table.className = 'dt'; scroll.appendChild(table);
@@ -964,8 +1016,8 @@ function renderTable(host, cfg) {
     const pager = document.createElement('div'); pager.className = 'pager'; host.appendChild(pager);
     inst = {
       id: cfg.id, host: host, colsSig: colsSig, pageSize: pageSize,
-      inp: tools.querySelector('.tbl-search'), cnt: cnt, thead: thead, tbody: tbody, pager: pager,
-      state: { search: cfg.initialSearch || '', sortKey: def.key || null, sortDir: def.dir || 'desc', page: 1 }
+      inp: tools.querySelector('.tbl-search'), cnt: cnt, thead: thead, tbody: tbody, pager: pager, filterHost: filterHost,
+      state: { search: cfg.initialSearch || '', sortKey: def.key || null, sortDir: def.dir || 'desc', page: 1, filters: {} }
     };
     if (inst.inp) inst.inp.addEventListener('input', function () { inst.state.search = inst.inp.value || ''; inst.state.page = 1; drawTable(inst); });
     thead.addEventListener('click', function (ev) {
@@ -990,6 +1042,16 @@ function renderTable(host, cfg) {
     TABLE_INSTANCES[cfg.id] = inst;
   }
   inst.cfg = cfg;
+  if (inst.filterHost) {
+    inst.filterHost.innerHTML = '';
+    (cfg.filters || []).forEach(function(spec){
+      const sel=document.createElement('select');sel.className='tbl-filter';sel.setAttribute('aria-label',spec.label);
+      sel.innerHTML='<option value="">'+esc(spec.label)+'</option>'+(spec.options||[]).map(function(v){return '<option value="'+esc(v)+'">'+esc(v)+'</option>';}).join('');
+      sel.value=inst.state.filters[spec.key]||'';
+      sel.addEventListener('change',function(){inst.state.filters[spec.key]=sel.value;inst.state.page=1;drawTable(inst);});
+      inst.filterHost.appendChild(sel);
+    });
+  }
   if (inst.inp && inst.inp.value !== inst.state.search) inst.inp.value = inst.state.search;
   drawTable(inst);
 }
@@ -1008,6 +1070,8 @@ function drawTable(inst) {
       });
     });
   }
+  (cfg.filters || []).forEach(function(spec){const v=inst.state.filters[spec.key];if(v)rows=rows.filter(function(r){return String(r[spec.key]===undefined?'':r[spec.key])===v;});});
+  if (typeof cfg.filterFn === 'function') rows=rows.filter(cfg.filterFn);
   const sk = inst.state.sortKey;
   if (sk) {
     const col = cols.find(function (c) { return c.key === sk; });
@@ -1141,9 +1205,13 @@ function getOpsFiltered() {
   const fromS = f.from ? ymdToSerial(f.from) : null;
   const toS = f.to ? ymdToSerial(f.to) : null;
   return M.orders.filter(function (o) {
-    if (f.customer && o.customer !== f.customer) return false;
+    if (f.customer && o.normCustomer !== f.customer) return false;
     if (f.source && o.source !== f.source) return false;
-    if (f.month && o.month !== f.month) return false;
+    if (f.month && o.orderMonth !== f.month) return false;
+    if (Array.isArray(f.months) && f.months.length && f.months.indexOf(o.orderMonth) < 0) return false;
+    if (Array.isArray(f.customers) && f.customers.length && f.customers.indexOf(o.normCustomer) < 0) return false;
+    if (f.division && o.division !== f.division) return false;
+    if (f.status && o.status !== f.status) return false;
     if (fromS !== null && !(isNum(o.date) && o.date >= fromS)) return false;
     if (toS !== null && !(isNum(o.date) && o.date < toS + 1)) return false;
     return true;
@@ -1159,8 +1227,18 @@ function renderOps() {
 
   /* ---------- KPIs ---------- */
   const ids = new Set();
-  let oq = 0, cq = 0, dq = 0, pq = 0;
-  rows.forEach(function (o) { ids.add(o.orderNo); oq += o.qty; cq += o.confirmed; dq += o.dispatched; pq += o.pending; });
+  let oq = 0, cq = 0, dq = 0, pq = 0, stageEligible = 0, stageOnTime = 0;
+  rows.forEach(function (o) {
+    const rejected = /rejected/i.test(o.status || '') || /rejected/i.test(o.pendingStatus || '');
+    if (rejected) return;
+    ids.add(o.orderNo); oq += o.qty; cq += o.confirmed; dq += o.dispatched;
+    const completed = /completed/i.test(o.pendingStatus || '');
+    if (!completed) pq += Math.max(0, o.pending);
+    [['appPlan','appAct'],['trPlan','trAct'],['lifDepPlan','lifDepAct'],['lifPlnPlan','lifPlnAct'],['dispDepPlan','dispDepAct'],['dispPlnPlan','dispPlnAct']].forEach(function(pair){
+      const p=o[pair[0]], a=o[pair[1]];
+      if(isNum(p)&&isNum(a)){stageEligible++;if(a<=p)stageOnTime++;}
+    });
+  });
   const setTxt = function (id, t) { const el = document.getElementById(id); if (el) el.textContent = t; };
   setTxt('kpiOpsOrders', has ? fmtInt(ids.size) : '—');
   setTxt('kpiOpsOrderQty', has ? fmtCompact(oq) : '—');
@@ -1168,12 +1246,14 @@ function renderOps() {
   setTxt('kpiOpsFill', has && oq > 0 ? fmtPct(dq / oq * 100) : (has ? '—' : '—'));
   setTxt('kpiOpsConfirmed', has ? fmtCompact(cq) : '—');
   setTxt('kpiOpsPending', has ? fmtCompact(pq) : '—');
+  setTxt('kpiOpsOnTime', stageEligible ? fmtPct(stageOnTime/stageEligible*100) : '—');
   setTxt('opsChipOrders', has ? fmtInt(ids.size) : '—');
 
   /* ---------- Avg delay by stage ---------- */
   const map = new Map();
   rows.forEach(function (o) {
-    const m = o.month || 'Unknown';
+    if (/rejected/i.test(o.status || '') || /rejected/i.test(o.pendingStatus || '')) return;
+    const m = o.orderMonth || 'Unknown';
     if (!map.has(m)) map.set(m, { approval: [], truck: [], lift: [], dispatch: [] });
     const d = rowDelays(o, nowS), bucket = map.get(m);
     if (d.approval !== null) bucket.approval.push(d.approval);
@@ -1210,13 +1290,14 @@ function renderOps() {
   /* ---------- Top 10 most-delayed orders ---------- */
   const delayed = [];
   rows.forEach(function (o) {
+    if (/rejected/i.test(o.status||'') || /rejected/i.test(o.pendingStatus||'')) return;
     const d = rowDelays(o, nowS).dispatch;
     if (d === null) return;
-    delayed.push({ month: o.month || '—', orderNo: String(Math.round(o.orderNo)), customer: o.customer, delay: d, overall: Math.round(d) });
+    delayed.push({ month: o.orderMonth || '—', orderNo: String(Math.round(o.orderNo)), customer: o.normCustomer || o.customer, source:o.source, division:o.division, stage:'Dispatch', delay: d, overall: Math.round(d) });
   });
   delayed.sort(function (a, b) { return (b.overall - a.overall) || (b.delay - a.delay); });
   renderTable(document.getElementById('tblTopDelayed'), {
-    id: 'topDelayed', rows: delayed.slice(0, 10), searchable: true, searchPlaceholder: 'Search order / customer…',
+    id: 'topDelayed', rows: delayed, searchable: true, searchPlaceholder: 'Search order / customer…', filters:[{key:'stage',label:'Stage',options:['Dispatch']},{key:'source',label:'Source',options:uniqSorted(delayed.map(function(r){return r.source;}))}], filterFn:function(r){const x=document.getElementById('topDelayMinDays');return !x||!x.value||r.delay>Number(x.value);},
     defaultSort: { key: 'overall', dir: 'desc' }, emptyText: 'No dispatch delays for the current filters.',
     columns: [
       { key: 'month', label: 'Month', type: 'str' },
@@ -1228,7 +1309,7 @@ function renderOps() {
 
   /* ---------- Orders by status ---------- */
   const statusCount = new Map();
-  rows.forEach(function (o) { const k = o.status || '(blank)'; statusCount.set(k, (statusCount.get(k) || 0) + 1); });
+  rows.forEach(function (o) { if (/rejected/i.test(o.status || '') || /rejected/i.test(o.pendingStatus || '')) return; const k = o.status || '(blank)'; statusCount.set(k, (statusCount.get(k) || 0) + 1); });
   const statusArr = Array.from(statusCount.entries()).sort(function (a, b) { return b[1] - a[1]; });
   makeChart('wrapStatus', 'chartStatus', {
     type: 'bar',
@@ -1254,11 +1335,13 @@ function renderOps() {
   /* ---------- Qty over time ---------- */
   const mq = new Map();
   rows.forEach(function (o) {
-    const k = o.month || 'Unknown';
+    if (/rejected/i.test(o.status || '') || /rejected/i.test(o.pendingStatus || '')) return;
+    const k = o.orderMonth || 'Unknown';
     if (!mq.has(k)) mq.set(k, { qty: 0, conf: 0, disp: 0, pend: 0 });
-    const b = mq.get(k); b.qty += o.qty; b.conf += o.confirmed; b.disp += o.dispatched; b.pend += o.pending;
+    const b = mq.get(k); b.qty += o.qty; b.conf += o.confirmed; b.disp += o.dispatched;
+    if (!/completed/i.test(o.pendingStatus || '')) b.pend += Math.max(0, o.pending);
   });
-  const qKeys = Array.from(mq.keys()).filter(function (k) { return monthSerialFromKey(k) !== null; });
+  const qKeys = Array.from(mq.keys()).filter(function (k) { const ms = monthSerialFromKey(k); if (ms === null) return false; const d = serialToUTCDate(ms); return d.getUTCMonth() >= 3; });
   let axis = [];
   if (qKeys.length) {
     const sorted = qKeys.slice().sort(function (a, b) { return monthOrder(a) - monthOrder(b); });
@@ -1299,6 +1382,26 @@ function renderOps() {
       }
     }
   }, qKeys.length === 0, 'No dated quantities for the current filters.');
+
+
+  /* ---------- Needs action today: open orders older than configurable threshold ---------- */
+  const actionDays = Math.max(1, Number(document.getElementById('opsActionDays')?.value || 3));
+  const actionRows = rows.filter(function(o){
+    if (/rejected/i.test(o.status||'') || !isOpenOrder(o) || !(o.pending>0) || !isNum(o.date)) return false;
+    return (M.todayS-o.date)>actionDays;
+  }).map(function(o){return {orderNo:o.orderNo,customer:o.normCustomer||o.customer,division:o.division,source:o.source,age:Math.floor(M.todayS-o.date),pending:o.pending,status:o.status};});
+  renderTable(document.getElementById('tblNeedsAction'),{id:'needsAction',rows:actionRows,pageSize:8,searchPlaceholder:'Search order / customer…',defaultSort:{key:'age',dir:'desc'},columns:[
+    {key:'orderNo',label:'Order',type:'num'},{key:'customer',label:'Customer',type:'str',wrap:true},{key:'division',label:'Division',type:'str'},
+    {key:'source',label:'Source',type:'str'},{key:'age',label:'Age (days)',type:'num',align:'right'},
+    {key:'pending',label:'Open MT',type:'num',align:'right',format:function(v){return esc(fmt2(v));}},{key:'status',label:'Status',type:'str'}
+  ]});
+  /* ---------- Plant vs Depot lead time, measured between actual lifting and dispatch ---------- */
+  let depN=0, depDays=0, plantN=0, plantDays=0;
+  rows.forEach(function(o){
+    if(isNum(o.lifDepAct)&&isNum(o.dispDepAct)&&o.dispDepAct>=o.lifDepAct){depN++;depDays+=o.dispDepAct-o.lifDepAct;}
+    if(isNum(o.lifPlnAct)&&isNum(o.dispPlnAct)&&o.dispPlnAct>=o.lifPlnAct){plantN++;plantDays+=o.dispPlnAct-o.lifPlnAct;}
+  });
+  makeChart('wrapPlantDepot','chartPlantDepot',{type:'bar',data:{labels:['Depot','Plant'],datasets:[{label:'Average lead time (days)',data:[depN?depDays/depN:null,plantN?plantDays/plantN:null],backgroundColor:[CHART_COLORS.orange,CHART_COLORS.blue]}]},options:{plugins:{legend:{display:false},tooltip:Object.assign({},TOOLTIP_STYLE,{callbacks:{label:function(c){return c.raw===null?'No actual date pairs':fmt2(c.raw)+' days';}}}),datalabels:Object.assign({},DIALABELS_STYLE,{formatter:function(v){return v===null?'':fmt2(v)+' d';}})},scales:{x:{grid:{display:false}},y:{beginAtZero:true,title:{display:true,text:'Days'}}}}},depN+plantN===0,'No matching actual lifting and dispatch timestamps.');
 
   /* ---------- Insight: Stage-wise delay analysis ---------- */
   const stageKeys = [['approval', 'Order approval'], ['truck', 'Truck planning'], ['lift', 'Lifting'], ['dispatch', 'Dispatch']];
@@ -1383,14 +1486,14 @@ function renderOps() {
   const fMap = new Map();
   rows.forEach(function (o) {
     const k = o.customer || '(blank)';
-    if (!fMap.has(k)) fMap.set(k, { customer: k, orders: new Set(), qty: 0, disp: 0, pend: 0 });
+    if (!fMap.has(k)) fMap.set(k, { customer: k, orders: new Set(), qty: 0, disp: 0, pend: 0, division:o.division, source:o.source });
     const b = fMap.get(k); b.orders.add(o.orderNo); b.qty += o.qty; b.disp += o.dispatched; b.pend += o.pending;
   });
   const fRows = Array.from(fMap.values()).map(function (b) {
-    return { customer: b.customer, orders: b.orders.size, qty: b.qty, disp: b.disp, pend: b.pend, fill: b.qty > 0 ? b.disp / b.qty * 100 : null };
+    const fill=b.qty>0?b.disp/b.qty*100:null;return { customer:b.customer,orders:b.orders.size,qty:b.qty,disp:b.disp,pend:b.pend,fill:fill,division:b.division,source:b.source,fillBand:fill===null?'Unknown':fill>=90?'90%+':fill>=75?'75–89%':fill>=50?'50–74%':'Below 50%' };
   });
   renderTable(document.getElementById('tblFulfilment'), {
-    id: 'opsFulfilment', rows: fRows, pageSize: 10, searchPlaceholder: 'Search customer…',
+    id: 'opsFulfilment', rows: fRows, pageSize: 10, searchPlaceholder: 'Search customer…', filters:[{key:'division',label:'Division',options:uniqSorted(fRows.map(function(r){return r.division;}))},{key:'source',label:'Source',options:uniqSorted(fRows.map(function(r){return r.source;}))},{key:'fillBand',label:'Fill rate band',options:['90%+','75–89%','50–74%','Below 50%','Unknown']}],
     defaultSort: { key: 'qty', dir: 'desc' }, emptyText: 'No orders match the current filters.',
     columns: [
       { key: 'customer', label: 'Customer', type: 'str', wrap: true },
@@ -1419,8 +1522,14 @@ function getCustOrders() {
   const f = APP.state.cust;
   return APP.model.orders.filter(function (o) {
     if (f.customer && o.normCustomer !== f.customer) return false;
+    if (f.customers && f.customers.length && f.customers.indexOf(o.normCustomer) < 0) return false;
     if (f.month && o.orderMonth !== f.month) return false;
+    if (f.months && f.months.length && f.months.indexOf(o.orderMonth) < 0) return false;
     if (f.division && o.division !== f.division) return false;
+    if (f.source && o.source !== f.source) return false;
+    const fromS = f.from ? ymdToSerial(f.from) : null, toS = f.to ? ymdToSerial(f.to) : null;
+    if (fromS !== null && !(isNum(o.date) && o.date >= fromS)) return false;
+    if (toS !== null && !(isNum(o.date) && o.date < toS + 1)) return false;
     return true;
   });
 }
@@ -1482,6 +1591,7 @@ function renderCust() {
   setTxt('kpiCustBalance', balance === null ? '—' : fmtAmount(balance));
   setTxt('kpiCustUsed', used === null ? '—' : fmtAmount(used));
   setTxt('kpiCustOverdue', fmtInt(Math.round(overdue)));
+  const overdueCard=document.getElementById('kpiOverdueCard');if(overdueCard)overdueCard.classList.toggle('red',overdue>0);
   setTxt('kpiCustLimitCap', capScope);
   setTxt('kpiCustUsedCap', capUsed);
   setTxt('kpiCustOverdueCap', capOverdue);
@@ -1649,8 +1759,15 @@ function renderCust() {
     if (f.division && r.division !== f.division) return false;
     return true;
   });
+  const todayDate = serialToUTCDate(M.todayS), monthProgress = Math.max(0.01, todayDate.getUTCDate()/new Date(Date.UTC(todayDate.getUTCFullYear(),todayDate.getUTCMonth()+1,0)).getUTCDate());
+  tgtFiltered.forEach(function(r){ const expected = (r.min || 0) * monthProgress; r.pace = r.qty >= expected ? 'Ahead' : 'Behind'; r.expected = expected; });
+  const noLift = tgtFiltered.filter(function(r){return r.qty <= 0 && (r.annual || 0) > 0;});
+  renderTable(document.getElementById('tblMouNoLift'), { id:'mouNoLift', rows:noLift, pageSize:10, searchable:true, searchPlaceholder:'Search customer / division…', defaultSort:{key:'customer',dir:'asc'}, columns:[
+    {key:'customer',label:'Customer',type:'str',wrap:true},{key:'division',label:'Division',type:'str'},
+    {key:'annual',label:'Annual MOU',type:'num',align:'right',format:function(v){return v===null?'—':esc(fmtAmount(v));}}
+  ]});
   renderTable(document.getElementById('tblTargets'), {
-    id: 'targets', rows: tgtFiltered, pageSize: 25, searchPlaceholder: 'Search customer / month / division…',
+    id: 'targets', rows: tgtFiltered, pageSize: 25, searchPlaceholder: 'Search customer / month / division…', filters:[{key:'division',label:'Division',options:uniqSorted(tgtFiltered.map(function(r){return r.division;}))},{key:'pace',label:'Ahead / Behind',options:['Ahead','Behind']}],
     defaultSort: { key: 'customer', dir: 'asc' }, emptyText: 'No target rows for the current filters.',
     columns: [
       { key: 'customer', label: 'Customer \u25B2', type: 'str', wrap: true },
@@ -1660,8 +1777,8 @@ function renderCust() {
       { key: 'annual', label: 'Annual MOU', type: 'num', align: 'right', format: function (v) { return v === null ? '—' : esc(fmtAmount(v)); } },
       { key: 'min', label: 'Monthly Min', type: 'num', align: 'right', format: function (v) { return v === null ? '—' : esc(fmt2(v)); } },
       { key: 'max', label: 'Monthly Max', type: 'num', align: 'right', format: function (v) { return v === null ? '—' : esc(fmt2(v)); } },
-      { key: 'minAch', label: 'Min Achieved', type: 'str', align: 'right', format: function (v) { return yesNoPill(v); } },
-      { key: 'maxAch', label: 'Max Achieved', type: 'str', align: 'right', format: function (v) { return yesNoPill(v); } }
+      { key: 'expected', label: 'Pace target to date', type: 'num', align: 'right', format: function (v) { return esc(fmt2(v)); } },
+      { key: 'pace', label: 'Pacing', type: 'str', align: 'right', format: function (v) { return '<span class="pill '+(v==='Ahead'?'green':'amber')+'">'+esc(v)+'</span>'; } }
     ]
   });
 
@@ -1730,12 +1847,11 @@ function renderCust() {
   const withLimit = cuRows.filter(function (r) { return r.limit > 0; }).length;
   const alertEl = document.getElementById('creditAlerts');
   if (alertEl) {
-    alertEl.innerHTML = '<span class="mini-stat warn"><b>' + nOver + '</b> over credit limit</span>' +
-      '<span class="mini-stat warn"><b>' + nNear + '</b> near limit (\u226580%)</span>' +
-      '<span class="mini-stat"><b>' + withLimit + '</b> customers with a credit limit</span>';
+    alertEl.innerHTML = '<button type="button" class="mini-stat warn summary-filter" data-credit-status="Over limit"><b>' + nOver + '</b> over credit limit</button>' + '<button type="button" class="mini-stat warn summary-filter" data-credit-status="Near limit"><b>' + nNear + '</b> near limit (\u226580%)</button>' + '<button type="button" class="mini-stat summary-filter" data-credit-status=""><b>' + withLimit + '</b> customers with a credit limit</button>';
+    alertEl.querySelectorAll('[data-credit-status]').forEach(function(btn){btn.addEventListener('click',function(){const inst=TABLE_INSTANCES.creditUtil;if(inst){inst.state.filters.status=btn.getAttribute('data-credit-status');drawTable(inst);const sel=inst.filterHost.querySelector('select');if(sel)sel.value=inst.state.filters.status;}});});
   }
   renderTable(document.getElementById('tblCreditUtil'), {
-    id: 'creditUtil', rows: cuRows, pageSize: 10, searchPlaceholder: 'Search customer / status…',
+    id: 'creditUtil', rows: cuRows, pageSize: 10, searchPlaceholder: 'Search customer / status…', filters:[{key:'status',label:'Limit status',options:['Over limit','Near limit','Within limit','Credit balance','No limit set']}],
     defaultSort: { key: 'util', dir: 'desc' }, emptyText: 'No credit rows for the current filters.',
     columns: [
       { key: 'customer', label: 'Customer', type: 'str', wrap: true },
@@ -1783,6 +1899,17 @@ function renderCust() {
     r.cumShare = r.share === null ? null : xCumulativeShare;
     r.expShare = Math.abs(xTotalExposure) > 0 ? r.exp / xTotalExposure * 100 : null;
   });
+
+  const openByCustomer = new Map();
+  rows.forEach(function(o){if(!isOpenOrder(o)||o.pending<=0)return;const k=o.normCustomer||o.customer;const v=openByCustomer.get(k)||{qty:0,orders:new Set()};v.qty+=o.pending;v.orders.add(o.orderNo);openByCustomer.set(k,v);});
+  const creditOpenRows = creditRows.map(function(c){const op=openByCustomer.get(c.normName)||{qty:0,orders:new Set()};return {customer:c.name,division:c.division,limit:c.limit,exposure:c.exposure,balance:c.balance,openQty:op.qty,openOrders:op.orders.size,over:c.limit!==null&&c.exposure!==null&&c.exposure>c.limit};});
+  renderTable(document.getElementById('tblCreditOpen'),{id:'creditOpen',rows:creditOpenRows,pageSize:10,searchPlaceholder:'Search customer…',defaultSort:{key:'openQty',dir:'desc'},columns:[
+    {key:'customer',label:'Customer',type:'str',wrap:true},{key:'division',label:'Division',type:'str'},
+    {key:'limit',label:'Credit limit',type:'num',align:'right',format:function(v){return v===null?'—':'₹ '+fmtAmount(v);}},
+    {key:'exposure',label:'Exposure',type:'num',align:'right',format:function(v){return v===null?'—':'₹ '+fmtAmount(v);}},
+    {key:'openQty',label:'Open orders MT',type:'num',align:'right',format:function(v){return esc(fmt2(v));}},
+    {key:'openOrders',label:'Open orders',type:'num',align:'right'}
+  ]});
   renderTable(document.getElementById('tblCross'), {
     id: 'crossDash', rows: xRows, pageSize: 10, searchPlaceholder: 'Search customer…',
     defaultSort: { key: 'qty', dir: 'desc' }, emptyText: 'No orders match the current filters.',
@@ -1906,18 +2033,53 @@ function uniqSorted(arr) {
   return Object.keys(seen).sort(function (a, b) { return a.localeCompare(b); });
 }
 
+
+function fillMultiSelect(id, options, selected, onChange){
+  const el=document.getElementById(id); if(!el)return;
+  const old=Array.isArray(selected)?selected:[];
+  el.innerHTML=(options||[]).map(function(v){return '<option value="'+esc(v)+'" '+(old.indexOf(v)>=0?'selected':'')+'>'+esc(v)+'</option>';}).join('');
+  el.onchange=function(){onChange(Array.from(el.selectedOptions).map(function(o){return o.value;}));};
+}
+function savedGroups(){try{return JSON.parse(localStorage.getItem('o2dCustomerGroups')||'{}')||{};}catch(e){return {};}}
+function fillSavedGroups(id){
+  const el=document.getElementById(id);if(!el)return;const groups=savedGroups(), current=el.value;
+  el.innerHTML='<option value="">Saved groups</option>'+Object.keys(groups).sort().map(function(k){return '<option value="'+esc(k)+'">'+esc(k)+'</option>';}).join('');
+  if(groups[current])el.value=current;
+}
+function saveCustomerGroup(view){
+  const key=view==='ops'?'ops':'cust', st=APP.state[key], customers=(st.customers||[]).slice();
+  if(!customers.length){alert('Select at least two customers before saving a group.');return;}
+  const name=prompt('Name this customer group (for example, KLJ Group):');if(!name)return;
+  const groups=savedGroups();groups[name.trim()]=customers;localStorage.setItem('o2dCustomerGroups',JSON.stringify(groups));
+  fillSavedGroups(key==='ops'?'opsCustomerGroup':'custCustomerGroup');
+}
+function applyCustomerGroup(view,name){
+  if(!name)return;const group=savedGroups()[name];if(!group)return;
+  APP.state[view].customers=group.slice();
+  const select=document.getElementById(view==='ops'?'opsCustomersMulti':'custCustomersMulti');
+  if(select)Array.from(select.options).forEach(function(o){o.selected=group.indexOf(o.value)>=0;});
+  if(view==='ops')renderOps();else renderCust();
+}
+
 /* ============================================================
    FILTER SETUP
    ============================================================ */
 function setupOpsFilters() {
   const M = APP.model;
   const st = APP.state.ops;
-  const customers = uniqSorted(M.orders.map(function (o) { return o.customer; }));
+  const customers = M.customerOptions;
   const sources = uniqSorted(M.orders.map(function (o) { return o.source; }));
-  const months = uniqSorted(M.orders.map(function (o) { return o.month; })).sort(function (a, b) { return monthOrder(a) - monthOrder(b); });
+  const months = uniqSorted(M.orders.map(function (o) { return o.orderMonth; })).sort(function (a, b) { return monthOrder(a) - monthOrder(b); });
   initDropdown('ddOpsCustomer', 'opsCustomer', [{ value: '', label: 'All customers' }].concat(customers.map(function (c) { return { value: c, label: c }; })), st.customer, function (v) { APP.state.ops.customer = v; renderOps(); }, 'All customers', 'Search customer…');
   initDropdown('ddOpsSource', 'opsSource', [{ value: '', label: 'All sources' }].concat(sources.map(function (s) { return { value: s, label: s }; })), st.source, function (v) { APP.state.ops.source = v; renderOps(); }, 'All sources', 'Search source…');
   initDropdown('ddOpsMonth', 'opsMonth', [{ value: '', label: 'All months' }].concat(months.map(function (m) { return { value: m, label: m }; })), st.month, function (v) { APP.state.ops.month = v; renderOps(); }, 'All months', 'Search month…');
+  const divs = uniqSorted(M.orders.map(function(o){return o.division;}));
+  const statuses = uniqSorted(M.orders.map(function(o){return o.status;}));
+  initDropdown('ddOpsDivision','opsDivision',[{value:'',label:'All divisions'}].concat(divs.map(function(v){return {value:v,label:v};})),st.division,function(v){APP.state.ops.division=v;renderOps();},'All divisions','Search division…');
+  initDropdown('ddOpsStatus','opsStatus',[{value:'',label:'All statuses'}].concat(statuses.map(function(v){return {value:v,label:v};})),st.status,function(v){APP.state.ops.status=v;renderOps();},'All statuses','Search status…');
+  fillMultiSelect('opsCustomersMulti', M.customerOptions, st.customers, function(v){APP.state.ops.customers=v;renderOps();});
+  fillMultiSelect('opsMonthsMulti', months, st.months, function(v){APP.state.ops.months=v;renderOps();});
+  fillSavedGroups('opsCustomerGroup');
   // date inputs
   const dates = M.orders.map(function (o) { return o.date; }).filter(isNum);
   const minDate = dates.length ? serialToYMD(Math.min.apply(null, dates)) : '';
@@ -1935,6 +2097,13 @@ function setupCustFilters() {
   initDropdown('ddCustCustomer', 'custCustomer', [{ value: '', label: 'All customers' }].concat(custs.map(function (c) { return { value: c, label: c }; })), st.customer, function (v) { APP.state.cust.customer = v; renderCust(); }, 'All customers', 'Search customer…');
   initDropdown('ddCustMonth', 'custMonth', [{ value: '', label: 'All months' }].concat(months.map(function (m) { return { value: m, label: m }; })), st.month, function (v) { APP.state.cust.month = v; renderCust(); }, 'All months', 'Search month…');
   initDropdown('ddCustDivision', 'custDivision', [{ value: '', label: 'All divisions' }].concat(divs.map(function (d) { return { value: d, label: d + ' (' + DIV_POLYMER[d] + ')' }; })), st.division, function (v) { APP.state.cust.division = v; renderCust(); }, 'All divisions', 'Search division…');
+  const sources = uniqSorted(M.orders.map(function(o){return o.source;}));
+  initDropdown('ddCustSource','custSource',[{value:'',label:'All sources'}].concat(sources.map(function(v){return {value:v,label:v};})),st.source,function(v){APP.state.cust.source=v;renderCust();},'All sources','Search source…');
+  fillMultiSelect('custCustomersMulti', custs, st.customers || [], function(v){APP.state.cust.customers=v;renderCust();});
+  fillMultiSelect('custMonthsMulti', months, st.months || [], function(v){APP.state.cust.months=v;renderCust();});
+  fillSavedGroups('custCustomerGroup');
+  const dateVals=M.orders.map(function(o){return o.date;}).filter(isNum), minDate=dateVals.length?serialToYMD(Math.min.apply(null,dateVals)):'', maxDate=dateVals.length?serialToYMD(Math.max.apply(null,dateVals)):'';
+  ['custFrom','custTo'].forEach(function(id){const el=document.getElementById(id);if(el){el.min=minDate;el.max=maxDate;el.value=st[id==='custFrom'?'from':'to']||'';}});
 }
 
 function switchView(view) {
@@ -1969,12 +2138,14 @@ function bootError(err) {
   document.getElementById('bootSpinner').classList.add('hidden');
   const isConfig = code === 'NOT_CONFIGURED';
   document.getElementById('bootTitle').textContent = isConfig ? 'Connect the dashboard to your Google Sheet' : 'Could not load data from Google Sheets';
-  document.getElementById('bootMsg').textContent = isConfig ? 'The Apps Script URL is not configured in this file. Update CONFIG.APPS_SCRIPT_URL and reload the dashboard.' : 'The dashboard did not load any figures, so no zeros are shown. Check the message below and try again.';
+  document.getElementById('bootMsg').textContent = isConfig ? 'The Apps Script URL is not set in this file yet. Open the Setup guide and paste your /exec URL into CONFIG.APPS_SCRIPT_URL.' : 'The dashboard did not load any figures, so no zeros are shown. Check the message below and try again.';
   const errEl = document.getElementById('bootErr');
   errEl.textContent = msg;
   errEl.classList.remove('hidden');
   const acts = document.getElementById('bootActs');
-  acts.innerHTML = '<button class="btn" type="button" id="bootRetry">Retry</button>';
+  acts.innerHTML = '<button class="btn" type="button" id="bootSetup">' + (isConfig ? 'Open Setup guide' : 'Setup guide') + '</button>' +
+    '<button class="btn" type="button" id="bootRetry">Retry</button>';
+  document.getElementById('bootSetup').addEventListener('click', openSetup);
   document.getElementById('bootRetry').addEventListener('click', function () { refreshData(false); });
 }
 function showMsgBanner(kind, text) {
@@ -2058,18 +2229,27 @@ function bindEvents() {
   document.getElementById('refreshBtn').addEventListener('click', function () { refreshData(); });
   document.getElementById('downloadReportBtn').addEventListener('click', function () { printDashboardReport(APP.view === 'cust' ? 'cust' : 'ops'); });
   document.getElementById('downloadFullReportBtn').addEventListener('click', function () { printDashboardReport('full'); });
+  document.getElementById('setupBtn').addEventListener('click', openSetup);
   document.getElementById('setupClose').addEventListener('click', closeSetup);
   document.getElementById('setupModal').addEventListener('click', function (ev) { if (ev.target === ev.currentTarget) closeSetup(); });
   document.getElementById('opsReset').addEventListener('click', function () {
-    APP.state.ops = { customer: '', source: '', from: '', to: '', month: '', detailGroup: APP.state.ops.detailGroup || 'half' };
+    APP.state.ops = { customer: '', source: '', division: '', status: '', from: '', to: '', month: '', months: [], customers: [], detailGroup: APP.state.ops.detailGroup || 'half' };
     if (APP.model) { const f = document.getElementById('opsFrom'), t = document.getElementById('opsTo'); if (f) f.value = ''; if (t) t.value = ''; setupOpsFilters(); renderOps(); }
   });
   document.getElementById('custReset').addEventListener('click', function () {
-    APP.state.cust = { customer: '', month: '', division: '' };
+    APP.state.cust = { customer: '', month: '', division: '', source: '', from: '', to: '', months: [], customers: [] };
     if (APP.model) { setupCustFilters(); renderCust(); }
   });
   document.getElementById('opsFrom').addEventListener('change', function (ev) { APP.state.ops.from = ev.target.value || ''; if (APP.model) renderOps(); });
   document.getElementById('opsTo').addEventListener('change', function (ev) { APP.state.ops.to = ev.target.value || ''; if (APP.model) renderOps(); });
+  document.getElementById('custFrom').addEventListener('change', function(ev){APP.state.cust.from=ev.target.value||'';if(APP.model)renderCust();});
+  document.getElementById('custTo').addEventListener('change', function(ev){APP.state.cust.to=ev.target.value||'';if(APP.model)renderCust();});
+  document.getElementById('opsActionDays').addEventListener('change', function(){if(APP.model)renderOps();});
+  document.getElementById('topDelayMinDays').addEventListener('change',function(){if(APP.model)renderOps();});
+  document.getElementById('opsSaveGroup').addEventListener('click', function(){saveCustomerGroup('ops');});
+  document.getElementById('custSaveGroup').addEventListener('click', function(){saveCustomerGroup('cust');});
+  document.getElementById('opsCustomerGroup').addEventListener('change', function(ev){applyCustomerGroup('ops',ev.target.value);});
+  document.getElementById('custCustomerGroup').addEventListener('change', function(ev){applyCustomerGroup('cust',ev.target.value);});
   document.addEventListener('click', function (ev) {
     if (!ev.target.closest('.dropdown')) ddCloseAll(null);
   });
