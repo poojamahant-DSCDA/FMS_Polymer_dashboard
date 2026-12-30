@@ -398,12 +398,20 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
 }
 
 
-.fgroup select[multiple]{min-width:150px;max-width:210px;min-height:64px;border:1px solid var(--border);border-radius:8px;padding:4px;background:var(--card);color:var(--text);font:inherit}
-.inline-filter{display:flex;align-items:center;gap:8px;margin:2px 0 10px;color:var(--muted);font-size:12px}
-.subheading{font-size:13px;color:var(--navy);margin:12px 0 6px}
-.tbl-filters{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 7px}.tbl-filter{max-width:170px;border:1px solid var(--border);border-radius:7px;padding:6px 8px;background:var(--card);color:var(--text);font:inherit;font-size:12px}
-.summary-filter{cursor:pointer;border:0;font:inherit;text-align:left}
-.pivot th:nth-child(3),.pivot td:nth-child(3){display:none}.pivot-leaf{display:none}
+/* ---------- enhancement styles ---------- */
+.kpis.eight{grid-template-columns:repeat(4,minmax(0,1fr))}
+.dd-opt{display:flex;align-items:center;gap:7px}
+.dd-chk{display:inline-flex;width:15px;height:15px;border:1px solid #aebed6;border-radius:4px;align-items:center;justify-content:center;font-size:11px;color:var(--blue);background:#fff;flex:none}
+.dd-actions{display:flex;gap:6px;margin-bottom:6px}
+.mini-stat.clickable{cursor:pointer;transition:.15s}
+.mini-stat.clickable:hover{border-color:var(--blue2);background:#eef4ff}
+.num-input{border:1px solid var(--border2);border-radius:8px;padding:7px 9px;background:#fff;color:var(--text);height:36px}
+.tbl-tools .fgroup{min-width:150px}
+.kpi.clickable{cursor:pointer;transition:.15s}
+.kpi.clickable:hover{border-color:var(--blue2);box-shadow:0 4px 14px rgba(47,85,151,.14)}
+.dd-panel{max-width:560px}
+.dd-opt{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3}
+
 </style>
 </head>
 <body>
@@ -454,16 +462,12 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
 
     <div class="filters" id="opsFilters">
       <div class="fgroup"><label>Customer</label><div class="dropdown" id="ddOpsCustomer"></div></div>
-      <div class="fgroup"><label>Source</label><div class="dropdown" id="ddOpsSource"></div></div>
       <div class="fgroup"><label>Division</label><div class="dropdown" id="ddOpsDivision"></div></div>
       <div class="fgroup"><label>Status</label><div class="dropdown" id="ddOpsStatus"></div></div>
-      <div class="fgroup"><label>Customers (multi-select)</label><select id="opsCustomersMulti" multiple size="3" aria-label="Select multiple customers"></select></div>
-      <div class="fgroup"><label>Months (multi-select)</label><select id="opsMonthsMulti" multiple size="3" aria-label="Select multiple months"></select></div>
-      <div class="fgroup"><label>Saved customer groups</label><select id="opsCustomerGroup"><option value="">Saved groups</option></select></div>
-      <button class="btn sm" id="opsSaveGroup" type="button">Save group</button>
+      <div class="fgroup"><label>Source</label><div class="dropdown" id="ddOpsSource"></div></div>
+      <div class="fgroup"><label>Month</label><div class="dropdown" id="ddOpsMonth"></div></div>
       <div class="fgroup date"><label>Date range &ndash; from</label><input type="date" id="opsFrom" aria-label="Order date from"></div>
       <div class="fgroup date"><label>Date range &ndash; to</label><input type="date" id="opsTo" aria-label="Order date to"></div>
-      <div class="fgroup"><label>Month</label><div class="dropdown" id="ddOpsMonth"></div></div>
       <div class="filter-actions">
         <button class="btn" id="opsReset" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Reset filters
@@ -471,50 +475,45 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
       </div>
     </div>
 
-    <div class="grid kpis">
-      <div class="kpi"><div class="kl">Total Orders</div><div class="kv" id="kpiOpsOrders">—</div><div class="kc">Distinct order numbers</div></div>
-      <div class="kpi"><div class="kl">Order Qty</div><div class="kv" id="kpiOpsOrderQty">—</div><div class="kc">MT ordered</div></div>
+    <div class="grid kpis eight">
+      <div class="kpi"><div class="kl">Total Orders</div><div class="kv" id="kpiOpsOrders">—</div><div class="kc">Distinct eligible order numbers</div></div>
+      <div class="kpi"><div class="kl">Order Qty</div><div class="kv" id="kpiOpsOrderQty">—</div><div class="kc">MT ordered (excl. rejected)</div></div>
       <div class="kpi"><div class="kl">Dispatched Qty</div><div class="kv" id="kpiOpsDispatched">—</div><div class="kc">MT dispatched</div></div>
-      <div class="kpi"><div class="kl">Fill Rate %</div><div class="kv" id="kpiOpsFill">—</div><div class="kc">Dispatched &divide; Order Qty</div></div>
+      <div class="kpi clickable" data-kpi="partial" title="Click to filter orders not fully dispatched"><div class="kl">Fill Rate %</div><div class="kv" id="kpiOpsFill">—</div><div class="kc">Dispatched ÷ Order Qty (eligible orders)</div></div>
+      <div class="kpi clickable" data-kpi="open" title="Click to filter open orders with pending qty"><div class="kl">Pending Qty</div><div class="kv" id="kpiOpsPending">—</div><div class="kc" id="kpiOpsPendingCap">MT pending</div></div>
+      <div class="kpi clickable" data-kpi="late" title="Click to filter late planned dispatches"><div class="kl">% On Time</div><div class="kv" id="kpiOpsOnTime">—</div><div class="kc" id="kpiOpsOnTimeCap">Dispatch actual vs planned</div></div>
       <div class="kpi"><div class="kl">Confirmed Qty</div><div class="kv" id="kpiOpsConfirmed">—</div><div class="kc">MT confirmed</div></div>
-      <div class="kpi"><div class="kl">Pending Qty</div><div class="kv" id="kpiOpsPending">—</div><div class="kc">Open, non-completed MT</div></div>
-      <div class="kpi"><div class="kl">On-time %</div><div class="kv" id="kpiOpsOnTime">—</div><div class="kc">Across stages with planned and actual dates</div></div>
+      <div class="kpi clickable" data-kpi="rejected" title="Click to filter rejected orders"><div class="kl">Rejected Orders</div><div class="kv" id="kpiOpsRejected">—</div><div class="kc">Excluded from KPIs</div></div>
     </div>
+    <div id="opsKpiBar" class="drill-controls"></div>
 
     <div class="grid row2 mb14">
       <div class="panel">
         <h2>Avg delay by stage <span class="sub">days late per stage &middot; month = sheet Month column</span></h2>
         <div class="chart-wrap" id="wrapAvgDelay" style="height:320px"><canvas id="chartAvgDelay"></canvas></div>
+        <div id="chartAvgDelayBar" class="drill-controls"></div>
       </div>
       <div class="panel">
-        <h2>Top 10 most-delayed orders <span class="sub">overall = dispatch delay (days)</span></h2>
-        <div class="inline-filter"><label for="topDelayMinDays">More than (days)</label><input id="topDelayMinDays" type="number" min="0" value="0" style="width:78px"></div>
+        <h2>Most-delayed orders <span class="sub">late orders only &middot; use the filters to set stage, source and days</span></h2>
+        <div class="tbl-tools" id="opsDelayFilters"></div>
         <div id="tblTopDelayed"></div>
       </div>
     </div>
 
     <div class="grid row2 mb14">
       <div class="panel">
-        <h2>Needs action today <span class="sub">open orders older than the action threshold</span></h2>
-        <div class="inline-filter"><label for="opsActionDays">Stuck more than (days)</label><input id="opsActionDays" type="number" min="1" max="365" value="3" style="width:78px"></div>
-        <div id="tblNeedsAction"></div>
-      </div>
-      <div class="panel">
-        <h2>Plant vs Depot lead times <span class="sub">average lifting-to-dispatch elapsed days</span></h2>
-        <div class="chart-wrap" id="wrapPlantDepot" style="height:260px"><canvas id="chartPlantDepot"></canvas></div>
-      </div>
-    </div>
-    <div class="grid row2 mb14">
-      <div class="panel">
         <h2>Orders by status <span class="sub">order rows</span></h2>
         <div class="chart-wrap" id="wrapStatus" style="height:300px"><canvas id="chartStatus"></canvas></div>
+        <div id="chartStatusBar" class="drill-controls"></div>
       </div>
       <div class="panel">
         <h2>Qty over time <span class="sub">MT by month</span></h2>
         <div class="chart-wrap" id="wrapQtyTrend" style="height:300px"><canvas id="chartQtyTrend"></canvas></div>
+        <div id="chartQtyTrendBar" class="drill-controls"></div>
       </div>
     </div>
 
+    <div id="opsChartBar" class="drill-controls"></div>
     <h2 style="font-size:17px;color:var(--navy);margin:18px 0 10px">Management insights &ndash; Operations</h2>
     <div class="grid row2 mb14">
       <div class="panel">
@@ -524,6 +523,7 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
       <div class="panel">
         <h2>Pending order ageing <span class="sub">open orders with pending quantity</span></h2>
         <div class="chart-wrap" id="wrapAgeing" style="height:255px"><canvas id="chartAgeing"></canvas></div>
+        <div id="chartAgeingBar" class="drill-controls"></div>
         <div class="note" id="ageingNote"></div>
       </div>
     </div>
@@ -531,10 +531,29 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
       <div class="panel">
         <h2>Monthly dispatch achievement <span class="sub">dispatched &divide; ordered per month</span></h2>
         <div class="chart-wrap" id="wrapMonthlyAch" style="height:265px"><canvas id="chartMonthlyAch"></canvas></div>
+        <div id="chartMonthlyAchBar" class="drill-controls"></div>
       </div>
       <div class="panel">
         <h2>Customer-wise fulfilment <span class="sub">all customers in filter scope</span></h2>
+        <div class="tbl-tools" id="opsFulFilters"></div>
         <div id="tblFulfilment"></div>
+      </div>
+    </div>
+
+    <div class="grid rowfull mb14">
+      <div class="panel">
+        <h2>Needs Action Today <span class="sub">open orders stuck for more than the set number of days</span>
+          <span class="spacer"></span>
+          <span class="phead-tools"><label style="font-size:11px;color:var(--muted)">More than (days)</label><input type="number" id="actionDays" class="num-input" min="0" step="1" value="2" style="width:80px"></span>
+        </h2>
+        <div id="tblNeedsAction"></div>
+      </div>
+    </div>
+
+    <div class="grid rowfull mb14">
+      <div class="panel">
+        <h2>Plant vs Depot lead time <span class="sub">order date to actual dispatch, and dispatch delay for late orders</span></h2>
+        <div id="tblLeadTime"></div>
       </div>
     </div>
 
@@ -558,12 +577,8 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
       <div class="fgroup"><label>Month</label><div class="dropdown" id="ddCustMonth"></div></div>
       <div class="fgroup"><label>Division</label><div class="dropdown" id="ddCustDivision"></div></div>
       <div class="fgroup"><label>Source</label><div class="dropdown" id="ddCustSource"></div></div>
-      <div class="fgroup date"><label>Date range – from</label><input type="date" id="custFrom" aria-label="Customer order date from"></div>
-      <div class="fgroup date"><label>Date range – to</label><input type="date" id="custTo" aria-label="Customer order date to"></div>
-      <div class="fgroup"><label>Customers (multi-select)</label><select id="custCustomersMulti" multiple size="3" aria-label="Select multiple customers"></select></div>
-      <div class="fgroup"><label>Months (multi-select)</label><select id="custMonthsMulti" multiple size="3" aria-label="Select multiple months"></select></div>
-      <div class="fgroup"><label>Saved customer groups</label><select id="custCustomerGroup"><option value="">Saved groups</option></select></div>
-      <button class="btn sm" id="custSaveGroup" type="button">Save group</button>
+      <div class="fgroup date"><label>Date range &ndash; from</label><input type="date" id="custFrom" aria-label="Order date from"></div>
+      <div class="fgroup date"><label>Date range &ndash; to</label><input type="date" id="custTo" aria-label="Order date to"></div>
       <div class="filter-actions">
         <button class="btn" id="custReset" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Reset filters
@@ -572,18 +587,20 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
     </div>
 
     <div class="grid kpis four mb14">
-      <div class="kpi"><div class="kl">Credit Limit</div><div class="kv" id="kpiCustLimit">—</div><div class="kc" id="kpiCustLimitCap">&#8377;</div></div>
-      <div class="kpi"><div class="kl">Balance Limit</div><div class="kv" id="kpiCustBalance">—</div><div class="kc">Credit Limit &minus; Used</div></div>
-      <div class="kpi"><div class="kl">Used (Exposure)</div><div class="kv" id="kpiCustUsed">—</div><div class="kc" id="kpiCustUsedCap">Includes first customer row</div></div>
-      <div class="kpi" id="kpiOverdueCard" title="Pending invoices due before today (D2C tab)">
+      <div class="kpi clickable" data-kpi="limit" title="Click to filter credit records with a credit limit"><div class="kl">Credit Limit</div><div class="kv" id="kpiCustLimit">—</div><div class="kc" id="kpiCustLimitCap">&#8377;</div></div>
+      <div class="kpi clickable" data-kpi="balance" title="Click to filter credit records with a positive balance"><div class="kl">Balance Limit</div><div class="kv" id="kpiCustBalance">—</div><div class="kc">Credit Limit &minus; Used</div></div>
+      <div class="kpi clickable" data-kpi="used" title="Click to filter credit records with exposure"><div class="kl">Used (Exposure)</div><div class="kv" id="kpiCustUsed">—</div><div class="kc" id="kpiCustUsedCap">Includes first customer row</div></div>
+      <div class="kpi clickable" id="kpiCustOverdueCard" data-kpi="overdue" title="Click to filter overdue pending invoices">
         <div class="kl">Overdue Amount</div><div class="kv" id="kpiCustOverdue">—</div><div class="kc" id="kpiCustOverdueCap">&#8377; &middot; Due before today</div>
         <div class="kbadge"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2v2Zm0-4h-2V7h2v6Z"/></svg></div>
       </div>
     </div>
+    <div id="custKpiBar" class="drill-controls"></div>
 
     <div class="grid rowfull mb14">
       <div class="panel">
         <h2>Order status by material <span class="sub" id="orderStatusSubtitle">click a customer to view materials</span></h2>
+        <div class="tbl-tools" id="pivotFilters"></div>
         <div id="orderStatusDrillControls" class="drill-controls"></div>
         <div id="tblOrderStatus"></div>
       </div>
@@ -597,13 +614,17 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
       <div class="panel">
         <h2>Division-wise monthly dispatch trend <span class="sub">MT dispatched by division</span></h2>
         <div class="chart-wrap" id="wrapMatTrend" style="height:330px"><canvas id="chartMatTrend"></canvas></div>
+        <div id="chartMatTrendBar" class="drill-controls"></div>
       </div>
     </div>
 
     <div class="grid rowfull mb14">
       <div class="panel">
-        <h2>MOU pacing <span class="sub">Ahead / Behind against monthly MOU pace, plus MOUs with no lifting</span></h2>
-        <div id="tblTargets"></div><h3 class="subheading">MOUs with nothing lifted</h3><div id="tblMouNoLift"></div>
+        <h2>MOU Pacing <span class="sub">annual MOU vs lifted quantity by customer and division</span></h2>
+        <div class="alert-strip" id="mouPacingSummary"></div>
+        <div class="tbl-tools" id="mouFilters"></div>
+        <div id="tblTargets"></div>
+        <div class="note">Ahead / Behind compares FY-to-date lifted quantity (dispatched qty of eligible non-rejected orders from 1 April onward, all orders in scope) against the pro-rata annual MOU for the elapsed months of the current financial year. Month and date filters do not change the annual MOU status. MOUs with zero lifted quantity are shown separately.</div>
       </div>
     </div>
 
@@ -612,19 +633,25 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
       <div class="panel">
         <h2>Credit utilisation &amp; limit alerts <span class="sub">customers approaching or over credit limit</span></h2>
         <div class="alert-strip" id="creditAlerts"></div>
+        <div class="tbl-tools" id="creditFilters"></div>
         <div id="tblCreditUtil"></div>
         <div class="note">Utilisation = Used (Exposure) &divide; Credit Limit. A negative exposure is a customer credit balance (advance). Near limit = 80% or more of the credit limit. Credit rows with no division are included in customer totals here.</div>
       </div>
       <div class="panel">
-        <h2>Credit vs open orders <span class="sub">open order quantity compared with available credit</span></h2>
-        <div id="tblCreditOpen"></div>
-      </div>
-      <div class="panel">
         <h2>Customer fulfilment vs exposure <span class="sub">cross-dashboard view</span></h2>
+        <div class="tbl-tools" id="crossFilters"></div>
         <div id="tblCross"></div>
         <div class="note">Order columns use the current Customer / Month / Division filters. Credit and overdue columns are point-in-time values from the customer credit master and D2C pending invoices.</div>
       </div>
     </div>
+    <div class="grid rowfull mb14">
+      <div class="panel">
+        <h2>Credit vs Open Orders <span class="sub">open orders relative to available customer credit</span></h2>
+        <div id="tblCreditOpen"></div>
+        <div class="note" id="creditOpenNote">Open orders are orders whose Pending Status is not Completed (rejected and completed orders excluded). Amount is read from tab 1, column K and is available from December onwards.</div>
+      </div>
+    </div>
+
     <div class="grid rowfull mb14">
       <div class="panel">
         <h2>Overdue invoices <span class="sub">pending invoices due before today</span></h2>
@@ -709,8 +736,8 @@ const APP = {
   loadedOnce: false,
   view: 'ops',
   state: {
-    ops: { customer: '', source: '', division: '', status: '', from: '', to: '', month: '', months: [], customers: [], detailGroup: 'half' },
-    cust: { customer: '', month: '', division: '', source: '', from: '', to: '', months: [], customers: '' }
+    ops: { customer: '', source: '', from: '', to: '', month: '', detailGroup: 'half' },
+    cust: { customer: '', month: '', division: '' }
   },
   charts: {},
   ready: false
@@ -820,12 +847,12 @@ function tsLabel(d) {
 }
 
 /* ---------------- business mapping helpers (match spreadsheet formulas) ---------------- */
-let CUSTOMER_ALIASES = new Map();
+const CUSTOMER_ALIAS_MAP = new Map();
 function normCust(name) {
   const c = txt(name);
   if (!c) return '';
-  const aliasKey = c.toUpperCase().replace(/\s+/g, ' ').trim();
-  if (CUSTOMER_ALIASES.has(aliasKey)) return CUSTOMER_ALIASES.get(aliasKey);
+  const alias = CUSTOMER_ALIAS_MAP.get(c.toLowerCase());
+  if (alias) return alias;
   if (/^(K\.L\.J POLYMERS PRIVATE LIMITED\.?|KLJ POLYMERS & CHEMICALS LTD\.?)$/i.test(c)) return 'K.L.J';
   if (/^(HIMALAYAN POLYMER INDUSTRIES|HIMALAYAN POLYPACK PRIVATE\. LIMITED|HIMALAYAN PACKAGING INDUSTRIES P L)$/i.test(c)) return 'HIMALAYAN';
   if (/^(A\.G\.INDUSTRIES \(P\) LTD\.?|AG INDUSTRIES \(BAWAL\) PVT\. LTD\.?)$/i.test(c)) return 'AG';
@@ -879,20 +906,19 @@ function parseExposure(v) {
 function buildModel(payload) {
   const todayS = todaySerial();
   const nowS = nowSerial();
-  CUSTOMER_ALIASES = new Map();
-  (payload.aliases || []).forEach(function (r) {
-    const alias = txt(r[0]), canonical = txt(r[1]);
-    if (alias && canonical) CUSTOMER_ALIASES.set(alias.toUpperCase().replace(/\s+/g, ' ').trim(), canonical);
-  });
 
   if (!Array.isArray(payload.fms) || payload.fms.length === 0) {
     throw apiError('NO_DATA', 'The FMS worksheet returned no order rows. Check that the spreadsheet still has the FMS tab with order data.');
   }
 
+  CUSTOMER_ALIAS_MAP.clear();
+  (payload.aliases || []).forEach(function (r) {
+    const alias = txt(r[0]), standard = txt(r[1]);
+    if (alias && standard) CUSTOMER_ALIAS_MAP.set(alias.toLowerCase(), standard);
+  });
+
   const matDiv = new Map();
   (payload.materialMap || []).forEach(function (r) { const m = txt(r[0]); const d = txt(r[1]); if (m && d) matDiv.set(m, d); });
-  const suppliedGradeDivisions = { '46GP009':'HDLL','45GP004':'HDLL','54GB012':'HDLL','JF18030L':'HDLL','F17030':'HDLL','M24200':'HDLL','JD19010':'HDLL','J1020FF20':'LDPE','J24FX030':'LDPE','24FS040':'LDPE','SRM17N':'PP','SRM100N':'PP','SRM60N':'PP','N110MG':'PP','B033MG':'PP','B030MG':'PP','PVC 1230P':'PVC','1230P H':'PVC','S-70 I':'PVC','G5801 Q':'PET' };
-  Object.keys(suppliedGradeDivisions).forEach(function (m) { if (!matDiv.has(m)) matDiv.set(m, suppliedGradeDivisions[m]); });
 
   const orders = [];
   (payload.fms || []).forEach(function (r) {
@@ -910,14 +936,15 @@ function buildModel(payload) {
       division: matDiv.get(material) || '',
       qty: num(r[4]), confirmed: num(r[5]), dispatched: num(r[6]), pending: num(r[7]),
       status: txt(r[8]), pendingStatus: txt(r[9]), source: txt(r[10]), month: txt(r[11]), city: txt(r[24]),
+      orderAmount: numOrNull(r[25]),
       appPlan: numOrNull(r[12]), appAct: numOrNull(r[13]),
       trPlan: numOrNull(r[14]), trAct: numOrNull(r[15]),
       lifDepPlan: numOrNull(r[16]), lifDepAct: numOrNull(r[17]),
       lifPlnPlan: numOrNull(r[18]), lifPlnAct: numOrNull(r[19]),
       dispDepPlan: numOrNull(r[20]), dispDepAct: numOrNull(r[21]),
       dispPlnPlan: numOrNull(r[22]), dispPlnAct: numOrNull(r[23]),
-      orderMonth: monthKeyFromSerial(date) || txt(r[11]),
-      orderMonthSerial: monthSerialFromKey(monthKeyFromSerial(date) || txt(r[11]))
+      orderMonth: monthKeyFromSerial(date),
+      orderMonthSerial: monthSerialFromKey(monthKeyFromSerial(date))
     };
     orders.push(o);
   });
@@ -1007,7 +1034,6 @@ function renderTable(host, cfg) {
       tools.appendChild(inp);
     }
     const cnt = document.createElement('span'); cnt.className = 'tbl-count'; tools.appendChild(cnt);
-    const filterHost = document.createElement('div'); filterHost.className = 'tbl-filters'; host.appendChild(filterHost);
     host.appendChild(tools);
     const scroll = document.createElement('div'); scroll.className = 'tbl-scroll'; host.appendChild(scroll);
     const table = document.createElement('table'); table.className = 'dt'; scroll.appendChild(table);
@@ -1016,8 +1042,8 @@ function renderTable(host, cfg) {
     const pager = document.createElement('div'); pager.className = 'pager'; host.appendChild(pager);
     inst = {
       id: cfg.id, host: host, colsSig: colsSig, pageSize: pageSize,
-      inp: tools.querySelector('.tbl-search'), cnt: cnt, thead: thead, tbody: tbody, pager: pager, filterHost: filterHost,
-      state: { search: cfg.initialSearch || '', sortKey: def.key || null, sortDir: def.dir || 'desc', page: 1, filters: {} }
+      inp: tools.querySelector('.tbl-search'), cnt: cnt, thead: thead, tbody: tbody, pager: pager,
+      state: { search: cfg.initialSearch || '', sortKey: def.key || null, sortDir: def.dir || 'desc', page: 1 }
     };
     if (inst.inp) inst.inp.addEventListener('input', function () { inst.state.search = inst.inp.value || ''; inst.state.page = 1; drawTable(inst); });
     thead.addEventListener('click', function (ev) {
@@ -1042,16 +1068,6 @@ function renderTable(host, cfg) {
     TABLE_INSTANCES[cfg.id] = inst;
   }
   inst.cfg = cfg;
-  if (inst.filterHost) {
-    inst.filterHost.innerHTML = '';
-    (cfg.filters || []).forEach(function(spec){
-      const sel=document.createElement('select');sel.className='tbl-filter';sel.setAttribute('aria-label',spec.label);
-      sel.innerHTML='<option value="">'+esc(spec.label)+'</option>'+(spec.options||[]).map(function(v){return '<option value="'+esc(v)+'">'+esc(v)+'</option>';}).join('');
-      sel.value=inst.state.filters[spec.key]||'';
-      sel.addEventListener('change',function(){inst.state.filters[spec.key]=sel.value;inst.state.page=1;drawTable(inst);});
-      inst.filterHost.appendChild(sel);
-    });
-  }
   if (inst.inp && inst.inp.value !== inst.state.search) inst.inp.value = inst.state.search;
   drawTable(inst);
 }
@@ -1070,8 +1086,6 @@ function drawTable(inst) {
       });
     });
   }
-  (cfg.filters || []).forEach(function(spec){const v=inst.state.filters[spec.key];if(v)rows=rows.filter(function(r){return String(r[spec.key]===undefined?'':r[spec.key])===v;});});
-  if (typeof cfg.filterFn === 'function') rows=rows.filter(cfg.filterFn);
   const sk = inst.state.sortKey;
   if (sk) {
     const col = cols.find(function (c) { return c.key === sk; });
@@ -1205,13 +1219,9 @@ function getOpsFiltered() {
   const fromS = f.from ? ymdToSerial(f.from) : null;
   const toS = f.to ? ymdToSerial(f.to) : null;
   return M.orders.filter(function (o) {
-    if (f.customer && o.normCustomer !== f.customer) return false;
+    if (f.customer && o.customer !== f.customer) return false;
     if (f.source && o.source !== f.source) return false;
-    if (f.month && o.orderMonth !== f.month) return false;
-    if (Array.isArray(f.months) && f.months.length && f.months.indexOf(o.orderMonth) < 0) return false;
-    if (Array.isArray(f.customers) && f.customers.length && f.customers.indexOf(o.normCustomer) < 0) return false;
-    if (f.division && o.division !== f.division) return false;
-    if (f.status && o.status !== f.status) return false;
+    if (f.month && o.month !== f.month) return false;
     if (fromS !== null && !(isNum(o.date) && o.date >= fromS)) return false;
     if (toS !== null && !(isNum(o.date) && o.date < toS + 1)) return false;
     return true;
@@ -1227,18 +1237,8 @@ function renderOps() {
 
   /* ---------- KPIs ---------- */
   const ids = new Set();
-  let oq = 0, cq = 0, dq = 0, pq = 0, stageEligible = 0, stageOnTime = 0;
-  rows.forEach(function (o) {
-    const rejected = /rejected/i.test(o.status || '') || /rejected/i.test(o.pendingStatus || '');
-    if (rejected) return;
-    ids.add(o.orderNo); oq += o.qty; cq += o.confirmed; dq += o.dispatched;
-    const completed = /completed/i.test(o.pendingStatus || '');
-    if (!completed) pq += Math.max(0, o.pending);
-    [['appPlan','appAct'],['trPlan','trAct'],['lifDepPlan','lifDepAct'],['lifPlnPlan','lifPlnAct'],['dispDepPlan','dispDepAct'],['dispPlnPlan','dispPlnAct']].forEach(function(pair){
-      const p=o[pair[0]], a=o[pair[1]];
-      if(isNum(p)&&isNum(a)){stageEligible++;if(a<=p)stageOnTime++;}
-    });
-  });
+  let oq = 0, cq = 0, dq = 0, pq = 0;
+  rows.forEach(function (o) { ids.add(o.orderNo); oq += o.qty; cq += o.confirmed; dq += o.dispatched; pq += o.pending; });
   const setTxt = function (id, t) { const el = document.getElementById(id); if (el) el.textContent = t; };
   setTxt('kpiOpsOrders', has ? fmtInt(ids.size) : '—');
   setTxt('kpiOpsOrderQty', has ? fmtCompact(oq) : '—');
@@ -1246,14 +1246,12 @@ function renderOps() {
   setTxt('kpiOpsFill', has && oq > 0 ? fmtPct(dq / oq * 100) : (has ? '—' : '—'));
   setTxt('kpiOpsConfirmed', has ? fmtCompact(cq) : '—');
   setTxt('kpiOpsPending', has ? fmtCompact(pq) : '—');
-  setTxt('kpiOpsOnTime', stageEligible ? fmtPct(stageOnTime/stageEligible*100) : '—');
   setTxt('opsChipOrders', has ? fmtInt(ids.size) : '—');
 
   /* ---------- Avg delay by stage ---------- */
   const map = new Map();
   rows.forEach(function (o) {
-    if (/rejected/i.test(o.status || '') || /rejected/i.test(o.pendingStatus || '')) return;
-    const m = o.orderMonth || 'Unknown';
+    const m = o.month || 'Unknown';
     if (!map.has(m)) map.set(m, { approval: [], truck: [], lift: [], dispatch: [] });
     const d = rowDelays(o, nowS), bucket = map.get(m);
     if (d.approval !== null) bucket.approval.push(d.approval);
@@ -1290,14 +1288,13 @@ function renderOps() {
   /* ---------- Top 10 most-delayed orders ---------- */
   const delayed = [];
   rows.forEach(function (o) {
-    if (/rejected/i.test(o.status||'') || /rejected/i.test(o.pendingStatus||'')) return;
     const d = rowDelays(o, nowS).dispatch;
     if (d === null) return;
-    delayed.push({ month: o.orderMonth || '—', orderNo: String(Math.round(o.orderNo)), customer: o.normCustomer || o.customer, source:o.source, division:o.division, stage:'Dispatch', delay: d, overall: Math.round(d) });
+    delayed.push({ month: o.month || '—', orderNo: String(Math.round(o.orderNo)), customer: o.customer, delay: d, overall: Math.round(d) });
   });
   delayed.sort(function (a, b) { return (b.overall - a.overall) || (b.delay - a.delay); });
   renderTable(document.getElementById('tblTopDelayed'), {
-    id: 'topDelayed', rows: delayed, searchable: true, searchPlaceholder: 'Search order / customer…', filters:[{key:'stage',label:'Stage',options:['Dispatch']},{key:'source',label:'Source',options:uniqSorted(delayed.map(function(r){return r.source;}))}], filterFn:function(r){const x=document.getElementById('topDelayMinDays');return !x||!x.value||r.delay>Number(x.value);},
+    id: 'topDelayed', rows: delayed.slice(0, 10), searchable: true, searchPlaceholder: 'Search order / customer…',
     defaultSort: { key: 'overall', dir: 'desc' }, emptyText: 'No dispatch delays for the current filters.',
     columns: [
       { key: 'month', label: 'Month', type: 'str' },
@@ -1309,7 +1306,7 @@ function renderOps() {
 
   /* ---------- Orders by status ---------- */
   const statusCount = new Map();
-  rows.forEach(function (o) { if (/rejected/i.test(o.status || '') || /rejected/i.test(o.pendingStatus || '')) return; const k = o.status || '(blank)'; statusCount.set(k, (statusCount.get(k) || 0) + 1); });
+  rows.forEach(function (o) { const k = o.status || '(blank)'; statusCount.set(k, (statusCount.get(k) || 0) + 1); });
   const statusArr = Array.from(statusCount.entries()).sort(function (a, b) { return b[1] - a[1]; });
   makeChart('wrapStatus', 'chartStatus', {
     type: 'bar',
@@ -1335,13 +1332,11 @@ function renderOps() {
   /* ---------- Qty over time ---------- */
   const mq = new Map();
   rows.forEach(function (o) {
-    if (/rejected/i.test(o.status || '') || /rejected/i.test(o.pendingStatus || '')) return;
-    const k = o.orderMonth || 'Unknown';
+    const k = o.month || 'Unknown';
     if (!mq.has(k)) mq.set(k, { qty: 0, conf: 0, disp: 0, pend: 0 });
-    const b = mq.get(k); b.qty += o.qty; b.conf += o.confirmed; b.disp += o.dispatched;
-    if (!/completed/i.test(o.pendingStatus || '')) b.pend += Math.max(0, o.pending);
+    const b = mq.get(k); b.qty += o.qty; b.conf += o.confirmed; b.disp += o.dispatched; b.pend += o.pending;
   });
-  const qKeys = Array.from(mq.keys()).filter(function (k) { const ms = monthSerialFromKey(k); if (ms === null) return false; const d = serialToUTCDate(ms); return d.getUTCMonth() >= 3; });
+  const qKeys = Array.from(mq.keys()).filter(function (k) { return monthSerialFromKey(k) !== null; });
   let axis = [];
   if (qKeys.length) {
     const sorted = qKeys.slice().sort(function (a, b) { return monthOrder(a) - monthOrder(b); });
@@ -1382,26 +1377,6 @@ function renderOps() {
       }
     }
   }, qKeys.length === 0, 'No dated quantities for the current filters.');
-
-
-  /* ---------- Needs action today: open orders older than configurable threshold ---------- */
-  const actionDays = Math.max(1, Number(document.getElementById('opsActionDays')?.value || 3));
-  const actionRows = rows.filter(function(o){
-    if (/rejected/i.test(o.status||'') || !isOpenOrder(o) || !(o.pending>0) || !isNum(o.date)) return false;
-    return (M.todayS-o.date)>actionDays;
-  }).map(function(o){return {orderNo:o.orderNo,customer:o.normCustomer||o.customer,division:o.division,source:o.source,age:Math.floor(M.todayS-o.date),pending:o.pending,status:o.status};});
-  renderTable(document.getElementById('tblNeedsAction'),{id:'needsAction',rows:actionRows,pageSize:8,searchPlaceholder:'Search order / customer…',defaultSort:{key:'age',dir:'desc'},columns:[
-    {key:'orderNo',label:'Order',type:'num'},{key:'customer',label:'Customer',type:'str',wrap:true},{key:'division',label:'Division',type:'str'},
-    {key:'source',label:'Source',type:'str'},{key:'age',label:'Age (days)',type:'num',align:'right'},
-    {key:'pending',label:'Open MT',type:'num',align:'right',format:function(v){return esc(fmt2(v));}},{key:'status',label:'Status',type:'str'}
-  ]});
-  /* ---------- Plant vs Depot lead time, measured between actual lifting and dispatch ---------- */
-  let depN=0, depDays=0, plantN=0, plantDays=0;
-  rows.forEach(function(o){
-    if(isNum(o.lifDepAct)&&isNum(o.dispDepAct)&&o.dispDepAct>=o.lifDepAct){depN++;depDays+=o.dispDepAct-o.lifDepAct;}
-    if(isNum(o.lifPlnAct)&&isNum(o.dispPlnAct)&&o.dispPlnAct>=o.lifPlnAct){plantN++;plantDays+=o.dispPlnAct-o.lifPlnAct;}
-  });
-  makeChart('wrapPlantDepot','chartPlantDepot',{type:'bar',data:{labels:['Depot','Plant'],datasets:[{label:'Average lead time (days)',data:[depN?depDays/depN:null,plantN?plantDays/plantN:null],backgroundColor:[CHART_COLORS.orange,CHART_COLORS.blue]}]},options:{plugins:{legend:{display:false},tooltip:Object.assign({},TOOLTIP_STYLE,{callbacks:{label:function(c){return c.raw===null?'No actual date pairs':fmt2(c.raw)+' days';}}}),datalabels:Object.assign({},DIALABELS_STYLE,{formatter:function(v){return v===null?'':fmt2(v)+' d';}})},scales:{x:{grid:{display:false}},y:{beginAtZero:true,title:{display:true,text:'Days'}}}}},depN+plantN===0,'No matching actual lifting and dispatch timestamps.');
 
   /* ---------- Insight: Stage-wise delay analysis ---------- */
   const stageKeys = [['approval', 'Order approval'], ['truck', 'Truck planning'], ['lift', 'Lifting'], ['dispatch', 'Dispatch']];
@@ -1486,14 +1461,14 @@ function renderOps() {
   const fMap = new Map();
   rows.forEach(function (o) {
     const k = o.customer || '(blank)';
-    if (!fMap.has(k)) fMap.set(k, { customer: k, orders: new Set(), qty: 0, disp: 0, pend: 0, division:o.division, source:o.source });
+    if (!fMap.has(k)) fMap.set(k, { customer: k, orders: new Set(), qty: 0, disp: 0, pend: 0 });
     const b = fMap.get(k); b.orders.add(o.orderNo); b.qty += o.qty; b.disp += o.dispatched; b.pend += o.pending;
   });
   const fRows = Array.from(fMap.values()).map(function (b) {
-    const fill=b.qty>0?b.disp/b.qty*100:null;return { customer:b.customer,orders:b.orders.size,qty:b.qty,disp:b.disp,pend:b.pend,fill:fill,division:b.division,source:b.source,fillBand:fill===null?'Unknown':fill>=90?'90%+':fill>=75?'75–89%':fill>=50?'50–74%':'Below 50%' };
+    return { customer: b.customer, orders: b.orders.size, qty: b.qty, disp: b.disp, pend: b.pend, fill: b.qty > 0 ? b.disp / b.qty * 100 : null };
   });
   renderTable(document.getElementById('tblFulfilment'), {
-    id: 'opsFulfilment', rows: fRows, pageSize: 10, searchPlaceholder: 'Search customer…', filters:[{key:'division',label:'Division',options:uniqSorted(fRows.map(function(r){return r.division;}))},{key:'source',label:'Source',options:uniqSorted(fRows.map(function(r){return r.source;}))},{key:'fillBand',label:'Fill rate band',options:['90%+','75–89%','50–74%','Below 50%','Unknown']}],
+    id: 'opsFulfilment', rows: fRows, pageSize: 10, searchPlaceholder: 'Search customer…',
     defaultSort: { key: 'qty', dir: 'desc' }, emptyText: 'No orders match the current filters.',
     columns: [
       { key: 'customer', label: 'Customer', type: 'str', wrap: true },
@@ -1522,14 +1497,8 @@ function getCustOrders() {
   const f = APP.state.cust;
   return APP.model.orders.filter(function (o) {
     if (f.customer && o.normCustomer !== f.customer) return false;
-    if (f.customers && f.customers.length && f.customers.indexOf(o.normCustomer) < 0) return false;
     if (f.month && o.orderMonth !== f.month) return false;
-    if (f.months && f.months.length && f.months.indexOf(o.orderMonth) < 0) return false;
     if (f.division && o.division !== f.division) return false;
-    if (f.source && o.source !== f.source) return false;
-    const fromS = f.from ? ymdToSerial(f.from) : null, toS = f.to ? ymdToSerial(f.to) : null;
-    if (fromS !== null && !(isNum(o.date) && o.date >= fromS)) return false;
-    if (toS !== null && !(isNum(o.date) && o.date < toS + 1)) return false;
     return true;
   });
 }
@@ -1591,7 +1560,6 @@ function renderCust() {
   setTxt('kpiCustBalance', balance === null ? '—' : fmtAmount(balance));
   setTxt('kpiCustUsed', used === null ? '—' : fmtAmount(used));
   setTxt('kpiCustOverdue', fmtInt(Math.round(overdue)));
-  const overdueCard=document.getElementById('kpiOverdueCard');if(overdueCard)overdueCard.classList.toggle('red',overdue>0);
   setTxt('kpiCustLimitCap', capScope);
   setTxt('kpiCustUsedCap', capUsed);
   setTxt('kpiCustOverdueCap', capOverdue);
@@ -1759,15 +1727,8 @@ function renderCust() {
     if (f.division && r.division !== f.division) return false;
     return true;
   });
-  const todayDate = serialToUTCDate(M.todayS), monthProgress = Math.max(0.01, todayDate.getUTCDate()/new Date(Date.UTC(todayDate.getUTCFullYear(),todayDate.getUTCMonth()+1,0)).getUTCDate());
-  tgtFiltered.forEach(function(r){ const expected = (r.min || 0) * monthProgress; r.pace = r.qty >= expected ? 'Ahead' : 'Behind'; r.expected = expected; });
-  const noLift = tgtFiltered.filter(function(r){return r.qty <= 0 && (r.annual || 0) > 0;});
-  renderTable(document.getElementById('tblMouNoLift'), { id:'mouNoLift', rows:noLift, pageSize:10, searchable:true, searchPlaceholder:'Search customer / division…', defaultSort:{key:'customer',dir:'asc'}, columns:[
-    {key:'customer',label:'Customer',type:'str',wrap:true},{key:'division',label:'Division',type:'str'},
-    {key:'annual',label:'Annual MOU',type:'num',align:'right',format:function(v){return v===null?'—':esc(fmtAmount(v));}}
-  ]});
   renderTable(document.getElementById('tblTargets'), {
-    id: 'targets', rows: tgtFiltered, pageSize: 25, searchPlaceholder: 'Search customer / month / division…', filters:[{key:'division',label:'Division',options:uniqSorted(tgtFiltered.map(function(r){return r.division;}))},{key:'pace',label:'Ahead / Behind',options:['Ahead','Behind']}],
+    id: 'targets', rows: tgtFiltered, pageSize: 25, searchPlaceholder: 'Search customer / month / division…',
     defaultSort: { key: 'customer', dir: 'asc' }, emptyText: 'No target rows for the current filters.',
     columns: [
       { key: 'customer', label: 'Customer \u25B2', type: 'str', wrap: true },
@@ -1777,8 +1738,8 @@ function renderCust() {
       { key: 'annual', label: 'Annual MOU', type: 'num', align: 'right', format: function (v) { return v === null ? '—' : esc(fmtAmount(v)); } },
       { key: 'min', label: 'Monthly Min', type: 'num', align: 'right', format: function (v) { return v === null ? '—' : esc(fmt2(v)); } },
       { key: 'max', label: 'Monthly Max', type: 'num', align: 'right', format: function (v) { return v === null ? '—' : esc(fmt2(v)); } },
-      { key: 'expected', label: 'Pace target to date', type: 'num', align: 'right', format: function (v) { return esc(fmt2(v)); } },
-      { key: 'pace', label: 'Pacing', type: 'str', align: 'right', format: function (v) { return '<span class="pill '+(v==='Ahead'?'green':'amber')+'">'+esc(v)+'</span>'; } }
+      { key: 'minAch', label: 'Min Achieved', type: 'str', align: 'right', format: function (v) { return yesNoPill(v); } },
+      { key: 'maxAch', label: 'Max Achieved', type: 'str', align: 'right', format: function (v) { return yesNoPill(v); } }
     ]
   });
 
@@ -1847,11 +1808,12 @@ function renderCust() {
   const withLimit = cuRows.filter(function (r) { return r.limit > 0; }).length;
   const alertEl = document.getElementById('creditAlerts');
   if (alertEl) {
-    alertEl.innerHTML = '<button type="button" class="mini-stat warn summary-filter" data-credit-status="Over limit"><b>' + nOver + '</b> over credit limit</button>' + '<button type="button" class="mini-stat warn summary-filter" data-credit-status="Near limit"><b>' + nNear + '</b> near limit (\u226580%)</button>' + '<button type="button" class="mini-stat summary-filter" data-credit-status=""><b>' + withLimit + '</b> customers with a credit limit</button>';
-    alertEl.querySelectorAll('[data-credit-status]').forEach(function(btn){btn.addEventListener('click',function(){const inst=TABLE_INSTANCES.creditUtil;if(inst){inst.state.filters.status=btn.getAttribute('data-credit-status');drawTable(inst);const sel=inst.filterHost.querySelector('select');if(sel)sel.value=inst.state.filters.status;}});});
+    alertEl.innerHTML = '<span class="mini-stat warn"><b>' + nOver + '</b> over credit limit</span>' +
+      '<span class="mini-stat warn"><b>' + nNear + '</b> near limit (\u226580%)</span>' +
+      '<span class="mini-stat"><b>' + withLimit + '</b> customers with a credit limit</span>';
   }
   renderTable(document.getElementById('tblCreditUtil'), {
-    id: 'creditUtil', rows: cuRows, pageSize: 10, searchPlaceholder: 'Search customer / status…', filters:[{key:'status',label:'Limit status',options:['Over limit','Near limit','Within limit','Credit balance','No limit set']}],
+    id: 'creditUtil', rows: cuRows, pageSize: 10, searchPlaceholder: 'Search customer / status…',
     defaultSort: { key: 'util', dir: 'desc' }, emptyText: 'No credit rows for the current filters.',
     columns: [
       { key: 'customer', label: 'Customer', type: 'str', wrap: true },
@@ -1899,17 +1861,6 @@ function renderCust() {
     r.cumShare = r.share === null ? null : xCumulativeShare;
     r.expShare = Math.abs(xTotalExposure) > 0 ? r.exp / xTotalExposure * 100 : null;
   });
-
-  const openByCustomer = new Map();
-  rows.forEach(function(o){if(!isOpenOrder(o)||o.pending<=0)return;const k=o.normCustomer||o.customer;const v=openByCustomer.get(k)||{qty:0,orders:new Set()};v.qty+=o.pending;v.orders.add(o.orderNo);openByCustomer.set(k,v);});
-  const creditOpenRows = creditRows.map(function(c){const op=openByCustomer.get(c.normName)||{qty:0,orders:new Set()};return {customer:c.name,division:c.division,limit:c.limit,exposure:c.exposure,balance:c.balance,openQty:op.qty,openOrders:op.orders.size,over:c.limit!==null&&c.exposure!==null&&c.exposure>c.limit};});
-  renderTable(document.getElementById('tblCreditOpen'),{id:'creditOpen',rows:creditOpenRows,pageSize:10,searchPlaceholder:'Search customer…',defaultSort:{key:'openQty',dir:'desc'},columns:[
-    {key:'customer',label:'Customer',type:'str',wrap:true},{key:'division',label:'Division',type:'str'},
-    {key:'limit',label:'Credit limit',type:'num',align:'right',format:function(v){return v===null?'—':'₹ '+fmtAmount(v);}},
-    {key:'exposure',label:'Exposure',type:'num',align:'right',format:function(v){return v===null?'—':'₹ '+fmtAmount(v);}},
-    {key:'openQty',label:'Open orders MT',type:'num',align:'right',format:function(v){return esc(fmt2(v));}},
-    {key:'openOrders',label:'Open orders',type:'num',align:'right'}
-  ]});
   renderTable(document.getElementById('tblCross'), {
     id: 'crossDash', rows: xRows, pageSize: 10, searchPlaceholder: 'Search customer…',
     defaultSort: { key: 'qty', dir: 'desc' }, emptyText: 'No orders match the current filters.',
@@ -2033,53 +1984,18 @@ function uniqSorted(arr) {
   return Object.keys(seen).sort(function (a, b) { return a.localeCompare(b); });
 }
 
-
-function fillMultiSelect(id, options, selected, onChange){
-  const el=document.getElementById(id); if(!el)return;
-  const old=Array.isArray(selected)?selected:[];
-  el.innerHTML=(options||[]).map(function(v){return '<option value="'+esc(v)+'" '+(old.indexOf(v)>=0?'selected':'')+'>'+esc(v)+'</option>';}).join('');
-  el.onchange=function(){onChange(Array.from(el.selectedOptions).map(function(o){return o.value;}));};
-}
-function savedGroups(){try{return JSON.parse(localStorage.getItem('o2dCustomerGroups')||'{}')||{};}catch(e){return {};}}
-function fillSavedGroups(id){
-  const el=document.getElementById(id);if(!el)return;const groups=savedGroups(), current=el.value;
-  el.innerHTML='<option value="">Saved groups</option>'+Object.keys(groups).sort().map(function(k){return '<option value="'+esc(k)+'">'+esc(k)+'</option>';}).join('');
-  if(groups[current])el.value=current;
-}
-function saveCustomerGroup(view){
-  const key=view==='ops'?'ops':'cust', st=APP.state[key], customers=(st.customers||[]).slice();
-  if(!customers.length){alert('Select at least two customers before saving a group.');return;}
-  const name=prompt('Name this customer group (for example, KLJ Group):');if(!name)return;
-  const groups=savedGroups();groups[name.trim()]=customers;localStorage.setItem('o2dCustomerGroups',JSON.stringify(groups));
-  fillSavedGroups(key==='ops'?'opsCustomerGroup':'custCustomerGroup');
-}
-function applyCustomerGroup(view,name){
-  if(!name)return;const group=savedGroups()[name];if(!group)return;
-  APP.state[view].customers=group.slice();
-  const select=document.getElementById(view==='ops'?'opsCustomersMulti':'custCustomersMulti');
-  if(select)Array.from(select.options).forEach(function(o){o.selected=group.indexOf(o.value)>=0;});
-  if(view==='ops')renderOps();else renderCust();
-}
-
 /* ============================================================
    FILTER SETUP
    ============================================================ */
 function setupOpsFilters() {
   const M = APP.model;
   const st = APP.state.ops;
-  const customers = M.customerOptions;
+  const customers = uniqSorted(M.orders.map(function (o) { return o.customer; }));
   const sources = uniqSorted(M.orders.map(function (o) { return o.source; }));
-  const months = uniqSorted(M.orders.map(function (o) { return o.orderMonth; })).sort(function (a, b) { return monthOrder(a) - monthOrder(b); });
+  const months = uniqSorted(M.orders.map(function (o) { return o.month; })).sort(function (a, b) { return monthOrder(a) - monthOrder(b); });
   initDropdown('ddOpsCustomer', 'opsCustomer', [{ value: '', label: 'All customers' }].concat(customers.map(function (c) { return { value: c, label: c }; })), st.customer, function (v) { APP.state.ops.customer = v; renderOps(); }, 'All customers', 'Search customer…');
   initDropdown('ddOpsSource', 'opsSource', [{ value: '', label: 'All sources' }].concat(sources.map(function (s) { return { value: s, label: s }; })), st.source, function (v) { APP.state.ops.source = v; renderOps(); }, 'All sources', 'Search source…');
   initDropdown('ddOpsMonth', 'opsMonth', [{ value: '', label: 'All months' }].concat(months.map(function (m) { return { value: m, label: m }; })), st.month, function (v) { APP.state.ops.month = v; renderOps(); }, 'All months', 'Search month…');
-  const divs = uniqSorted(M.orders.map(function(o){return o.division;}));
-  const statuses = uniqSorted(M.orders.map(function(o){return o.status;}));
-  initDropdown('ddOpsDivision','opsDivision',[{value:'',label:'All divisions'}].concat(divs.map(function(v){return {value:v,label:v};})),st.division,function(v){APP.state.ops.division=v;renderOps();},'All divisions','Search division…');
-  initDropdown('ddOpsStatus','opsStatus',[{value:'',label:'All statuses'}].concat(statuses.map(function(v){return {value:v,label:v};})),st.status,function(v){APP.state.ops.status=v;renderOps();},'All statuses','Search status…');
-  fillMultiSelect('opsCustomersMulti', M.customerOptions, st.customers, function(v){APP.state.ops.customers=v;renderOps();});
-  fillMultiSelect('opsMonthsMulti', months, st.months, function(v){APP.state.ops.months=v;renderOps();});
-  fillSavedGroups('opsCustomerGroup');
   // date inputs
   const dates = M.orders.map(function (o) { return o.date; }).filter(isNum);
   const minDate = dates.length ? serialToYMD(Math.min.apply(null, dates)) : '';
@@ -2097,13 +2013,6 @@ function setupCustFilters() {
   initDropdown('ddCustCustomer', 'custCustomer', [{ value: '', label: 'All customers' }].concat(custs.map(function (c) { return { value: c, label: c }; })), st.customer, function (v) { APP.state.cust.customer = v; renderCust(); }, 'All customers', 'Search customer…');
   initDropdown('ddCustMonth', 'custMonth', [{ value: '', label: 'All months' }].concat(months.map(function (m) { return { value: m, label: m }; })), st.month, function (v) { APP.state.cust.month = v; renderCust(); }, 'All months', 'Search month…');
   initDropdown('ddCustDivision', 'custDivision', [{ value: '', label: 'All divisions' }].concat(divs.map(function (d) { return { value: d, label: d + ' (' + DIV_POLYMER[d] + ')' }; })), st.division, function (v) { APP.state.cust.division = v; renderCust(); }, 'All divisions', 'Search division…');
-  const sources = uniqSorted(M.orders.map(function(o){return o.source;}));
-  initDropdown('ddCustSource','custSource',[{value:'',label:'All sources'}].concat(sources.map(function(v){return {value:v,label:v};})),st.source,function(v){APP.state.cust.source=v;renderCust();},'All sources','Search source…');
-  fillMultiSelect('custCustomersMulti', custs, st.customers || [], function(v){APP.state.cust.customers=v;renderCust();});
-  fillMultiSelect('custMonthsMulti', months, st.months || [], function(v){APP.state.cust.months=v;renderCust();});
-  fillSavedGroups('custCustomerGroup');
-  const dateVals=M.orders.map(function(o){return o.date;}).filter(isNum), minDate=dateVals.length?serialToYMD(Math.min.apply(null,dateVals)):'', maxDate=dateVals.length?serialToYMD(Math.max.apply(null,dateVals)):'';
-  ['custFrom','custTo'].forEach(function(id){const el=document.getElementById(id);if(el){el.min=minDate;el.max=maxDate;el.value=st[id==='custFrom'?'from':'to']||'';}});
 }
 
 function switchView(view) {
@@ -2233,23 +2142,15 @@ function bindEvents() {
   document.getElementById('setupClose').addEventListener('click', closeSetup);
   document.getElementById('setupModal').addEventListener('click', function (ev) { if (ev.target === ev.currentTarget) closeSetup(); });
   document.getElementById('opsReset').addEventListener('click', function () {
-    APP.state.ops = { customer: '', source: '', division: '', status: '', from: '', to: '', month: '', months: [], customers: [], detailGroup: APP.state.ops.detailGroup || 'half' };
+    APP.state.ops = { customer: '', source: '', from: '', to: '', month: '', detailGroup: APP.state.ops.detailGroup || 'half' };
     if (APP.model) { const f = document.getElementById('opsFrom'), t = document.getElementById('opsTo'); if (f) f.value = ''; if (t) t.value = ''; setupOpsFilters(); renderOps(); }
   });
   document.getElementById('custReset').addEventListener('click', function () {
-    APP.state.cust = { customer: '', month: '', division: '', source: '', from: '', to: '', months: [], customers: [] };
+    APP.state.cust = { customer: '', month: '', division: '' };
     if (APP.model) { setupCustFilters(); renderCust(); }
   });
   document.getElementById('opsFrom').addEventListener('change', function (ev) { APP.state.ops.from = ev.target.value || ''; if (APP.model) renderOps(); });
   document.getElementById('opsTo').addEventListener('change', function (ev) { APP.state.ops.to = ev.target.value || ''; if (APP.model) renderOps(); });
-  document.getElementById('custFrom').addEventListener('change', function(ev){APP.state.cust.from=ev.target.value||'';if(APP.model)renderCust();});
-  document.getElementById('custTo').addEventListener('change', function(ev){APP.state.cust.to=ev.target.value||'';if(APP.model)renderCust();});
-  document.getElementById('opsActionDays').addEventListener('change', function(){if(APP.model)renderOps();});
-  document.getElementById('topDelayMinDays').addEventListener('change',function(){if(APP.model)renderOps();});
-  document.getElementById('opsSaveGroup').addEventListener('click', function(){saveCustomerGroup('ops');});
-  document.getElementById('custSaveGroup').addEventListener('click', function(){saveCustomerGroup('cust');});
-  document.getElementById('opsCustomerGroup').addEventListener('change', function(ev){applyCustomerGroup('ops',ev.target.value);});
-  document.getElementById('custCustomerGroup').addEventListener('change', function(ev){applyCustomerGroup('cust',ev.target.value);});
   document.addEventListener('click', function (ev) {
     if (!ev.target.closest('.dropdown')) ddCloseAll(null);
   });
@@ -2268,6 +2169,1402 @@ function init() {
 
 document.addEventListener('DOMContentLoaded', init);
 if (document.readyState === 'interactive' || document.readyState === 'complete') { /* script at end of body */ }
+
+
+/* ============================================================
+   O2D ENHANCEMENT LAYER (overrides earlier functions by hoisting)
+   ============================================================ */
+function isRejectedOrder(o) { return /reject/i.test(txt(o && o.status)); }
+function isCompletedOrder(o) { return /^completed$/i.test(txt(o && o.pendingStatus)); }
+function isEligibleOrder(o) { return !isRejectedOrder(o); }
+function isOpenOrder(o) { return !isRejectedOrder(o) && !!txt(o.pendingStatus) && !isCompletedOrder(o); }
+function normCust(name) {
+  const c = txt(name);
+  if (!c) return '';
+  const a = CUSTOMER_ALIAS_MAP.get(c.toLowerCase());
+  return a || c;
+}
+function dispatchPair(o) {
+  const dep = o.source === 'Depot';
+  return { plan: dep ? o.dispDepPlan : o.dispPlnPlan, act: dep ? o.dispDepAct : o.dispPlnAct };
+}
+function dispatchDelay(o, nowS) {
+  const p = dispatchPair(o);
+  if (!isNum(p.plan)) return null;
+  if (isNum(p.act)) { const d = p.act - p.plan; return d > 0 ? d : null; }
+  const d = nowS - p.plan; return d > 0 ? d : null;
+}
+function onTimeState(o, nowS) {
+  const p = dispatchPair(o);
+  if (!isNum(p.plan)) return null;
+  if (isNum(p.act)) return p.act <= p.plan;
+  return nowS <= p.plan;
+}
+function stageDetail(o, nowS) {
+  const dep = o.source === 'Depot';
+  const stages = [
+    { name: 'Order approval', plan: o.appPlan, act: o.appAct },
+    { name: 'Truck planning', plan: o.trPlan, act: o.trAct },
+    { name: 'Lifting', plan: dep ? o.lifDepPlan : o.lifPlnPlan, act: dep ? o.lifDepAct : o.lifPlnAct },
+    { name: 'Dispatch', plan: dep ? o.dispDepPlan : o.dispPlnPlan, act: dep ? o.dispDepAct : o.dispPlnAct }
+  ];
+  // Current stage = first planned stage without an actual date.
+  // Ageing date = latest actual activity date of the stages before the current stage.
+  // The order date is used only when no earlier stage activity date exists.
+  let cur = null, curIdx = -1, entry = null;
+  for (let i = 0; i < stages.length; i++) {
+    if (isNum(stages[i].plan) && !isNum(stages[i].act)) { cur = stages[i]; curIdx = i; break; }
+  }
+  if (curIdx >= 0) {
+    for (let i = curIdx - 1; i >= 0; i--) {
+      if (isNum(stages[i].act)) { entry = stages[i].act; break; }
+    }
+    if (entry === null && isNum(o.date)) entry = o.date;
+  } else {
+    for (let i = stages.length - 1; i >= 0; i--) {
+      if (isNum(stages[i].act) || isNum(stages[i].plan)) {
+        cur = { name: stages[i].name + (isNum(stages[i].act) ? ' (done)' : '') };
+        entry = isNum(stages[i].act) ? stages[i].act : stages[i].plan;
+        break;
+      }
+    }
+    if (cur === null && isNum(o.date)) entry = o.date;
+  }
+  const daysStuck = entry !== null ? Math.max(0, Math.floor(nowS - entry)) : null;
+  return { stage: cur ? cur.name : (txt(o.status) || txt(o.pendingStatus) || '—'), last: entry, daysStuck: daysStuck };
+}
+function ageBucket(age) {
+  if (age <= 7) return '0–7 days';
+  if (age <= 15) return '8–15 days';
+  if (age <= 30) return '16–30 days';
+  if (age <= 60) return '31–60 days';
+  return '60+ days';
+}
+
+/* ---------------- multi-select dropdown ---------------- */
+function ddRenderList(id) {
+  const inst = DD_STATE[id];
+  if (!inst) return;
+  const q = (inst.search.value || '').trim().toLowerCase();
+  const opts = inst.options.filter(function (o) { return !q || String(o.label).toLowerCase().indexOf(q) >= 0; });
+  if (inst.multi) {
+    inst.list.innerHTML = opts.length ? opts.map(function (o) {
+      const sel = (inst.value || []).indexOf(o.value) >= 0;
+      return '<div class="dd-opt' + (sel ? ' sel' : '') + '" data-val="' + esc(o.value) + '"><span class="dd-chk">' + (sel ? '&#10003;' : '') + '</span>' + esc(o.label) + '</div>';
+    }).join('') : '<div class="dd-empty">No match</div>';
+  } else {
+    inst.list.innerHTML = opts.length ? opts.map(function (o) {
+      return '<div class="dd-opt' + (o.value === inst.value ? ' sel' : '') + '" data-val="' + esc(o.value) + '">' + esc(o.label) + '</div>';
+    }).join('') : '<div class="dd-empty">No match</div>';
+  }
+}
+function updateMulti(id) {
+  const inst = DD_STATE[id];
+  if (!inst || !inst.multi) return;
+  const lbl = inst.btn.querySelector('.dd-val');
+  const vals = inst.value || [];
+  if (!vals.length) { lbl.textContent = inst.placeholder || 'All'; lbl.classList.add('placeholder'); }
+  else if (vals.length === 1) {
+    const o = inst.options.find(function (x) { return x.value === vals[0]; });
+    lbl.textContent = o ? o.label : vals[0]; lbl.classList.remove('placeholder');
+  } else { lbl.textContent = vals.length + ' selected'; lbl.classList.remove('placeholder'); }
+  ddRenderList(id);
+}
+function initMultiDropdown(hostId, id, options, values, onChange, placeholder, searchPh) {
+  const host = document.getElementById(hostId);
+  if (!host) return;
+  let inst = DD_STATE[id];
+  if (!inst || inst.host !== host || !inst.multi) {
+    host.innerHTML = '';
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'dd-btn'; btn.setAttribute('aria-haspopup', 'listbox');
+    btn.innerHTML = '<span class="dd-val"></span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4l4 4 4-4"/></svg>';
+    const panel = document.createElement('div'); panel.className = 'dd-panel hidden';
+    const search = document.createElement('input'); search.type = 'search'; search.className = 'dd-search'; search.placeholder = searchPh || 'Search…';
+    search.setAttribute('aria-label', 'Search options');
+    const actions = document.createElement('div'); actions.className = 'dd-actions';
+    const allBtn = document.createElement('button'); allBtn.type = 'button'; allBtn.className = 'btn sm'; allBtn.textContent = 'Select All';
+    const clrBtn = document.createElement('button'); clrBtn.type = 'button'; clrBtn.className = 'btn sm'; clrBtn.textContent = 'Clear';
+    actions.appendChild(allBtn); actions.appendChild(clrBtn);
+    const list = document.createElement('div'); list.className = 'dd-list';
+    panel.appendChild(search); panel.appendChild(actions); panel.appendChild(list);
+    host.appendChild(btn); host.appendChild(panel);
+    inst = { id: id, host: host, btn: btn, panel: panel, search: search, list: list, options: [], value: [], onChange: null, placeholder: placeholder || 'All', multi: true };
+    DD_STATE[id] = inst;
+    btn.addEventListener('click', function (ev) { ev.stopPropagation(); ddToggle(id); });
+    search.addEventListener('input', function () { ddRenderList(id); });
+    panel.addEventListener('click', function (ev) { ev.stopPropagation(); });
+    allBtn.addEventListener('click', function () {
+      const q = (search.value || '').trim().toLowerCase();
+      inst.value = inst.options.filter(function (o) { return !q || String(o.label).toLowerCase().indexOf(q) >= 0; }).map(function (o) { return o.value; });
+      updateMulti(id); if (typeof inst.onChange === 'function') inst.onChange(inst.value.slice());
+    });
+    clrBtn.addEventListener('click', function () {
+      inst.value = []; updateMulti(id); if (typeof inst.onChange === 'function') inst.onChange([]);
+    });
+    list.addEventListener('click', function (ev) {
+      const opt = ev.target.closest('.dd-opt');
+      if (!opt) return;
+      const v = opt.getAttribute('data-val');
+      const i = inst.value.indexOf(v);
+      if (i >= 0) inst.value.splice(i, 1); else inst.value.push(v);
+      updateMulti(id);
+      if (typeof inst.onChange === 'function') inst.onChange(inst.value.slice());
+    });
+  }
+  inst.options = options;
+  inst.onChange = onChange;
+  inst.placeholder = placeholder || 'All';
+  const valid = options.map(function (o) { return o.value; });
+  inst.value = (values || []).filter(function (v) { return valid.indexOf(v) >= 0; });
+  updateMulti(id);
+}
+function ddToggle(id) {
+  const inst = DD_STATE[id];
+  if (!inst) return;
+  const wasHidden = inst.panel.classList.contains('hidden');
+  ddCloseAll(id);
+  inst.panel.classList.toggle('hidden', !wasHidden);
+  if (wasHidden) { inst.search.value = ''; ddRenderList(id); inst.search.focus(); }
+}
+
+/* ---------------- state ---------------- */
+function ensureOpsState() {
+  const d = { customer: [], source: '', from: '', to: '', month: [], division: '', status: '', chart: { avgMonth: '', status: '', qtyMonth: '', achMonth: '', ageBand: '' }, kpi: '', fulDiv: '', fulSource: '', fulBand: '', delayStage: 'dispatch', delaySource: '', delayMin: '', actionDays: 2 };
+  APP.state.ops = Object.assign(d, APP.state.ops || {});
+  if (!APP.state.ops.chart || typeof APP.state.ops.chart !== 'object') APP.state.ops.chart = { avgMonth: '', status: '', qtyMonth: '', achMonth: '', ageBand: '' };
+  ['avgMonth', 'status', 'qtyMonth', 'achMonth', 'ageBand'].forEach(function (k) { if (APP.state.ops.chart[k] === undefined || APP.state.ops.chart[k] === null) APP.state.ops.chart[k] = ''; });
+  if (typeof APP.state.ops.customer === 'string') APP.state.ops.customer = APP.state.ops.customer ? [APP.state.ops.customer] : [];
+  if (typeof APP.state.ops.month === 'string') APP.state.ops.month = APP.state.ops.month ? [APP.state.ops.month] : [];
+  if (!Array.isArray(APP.state.ops.customer)) APP.state.ops.customer = [];
+  if (!Array.isArray(APP.state.ops.month)) APP.state.ops.month = [];
+}
+function ensureCustState() {
+  const d = { customer: [], month: [], division: '', source: '', from: '', to: '', material: '', status: '', creditBand: '', creditDiv: '', creditUtil: '', crossOver: '', crossDiv: '', mouDiv: '', mouAhead: '', chart: { trendMonth: '', trendDiv: '' }, kpi: '' };
+  APP.state.cust = Object.assign(d, APP.state.cust || {});
+  if (!APP.state.cust.chart || typeof APP.state.cust.chart !== 'object') APP.state.cust.chart = { trendMonth: '', trendDiv: '' };
+  ['trendMonth', 'trendDiv'].forEach(function (k) { if (APP.state.cust.chart[k] === undefined || APP.state.cust.chart[k] === null) APP.state.cust.chart[k] = ''; });
+  if (typeof APP.state.cust.customer === 'string') APP.state.cust.customer = APP.state.cust.customer ? [APP.state.cust.customer] : [];
+  if (typeof APP.state.cust.month === 'string') APP.state.cust.month = APP.state.cust.month ? [APP.state.cust.month] : [];
+  if (!Array.isArray(APP.state.cust.customer)) APP.state.cust.customer = [];
+  if (!Array.isArray(APP.state.cust.month)) APP.state.cust.month = [];
+}
+function inList(list, val) { return !list || !list.length || list.indexOf(val) >= 0; }
+
+function fyAxisMonths(keys) {
+  const valid = keys.map(function (k) { return { k: k, s: monthSerialFromKey(k) }; }).filter(function (x) { return x.s !== null; });
+  if (!valid.length) return [];
+  let minS = valid[0].s, maxS = valid[0].s;
+  valid.forEach(function (x) { if (x.s < minS) minS = x.s; if (x.s > maxS) maxS = x.s; });
+  const minD = serialToUTCDate(minS), maxD = serialToUTCDate(maxS);
+  const sy = minD.getUTCMonth() >= 3 ? minD.getUTCFullYear() : minD.getUTCFullYear() - 1;
+  const todayD = serialToUTCDate(todaySerial());
+  const curFY = todayD.getUTCMonth() >= 3 ? todayD.getUTCFullYear() : todayD.getUTCFullYear() - 1;
+  const out = [];
+  let cy = sy, cm = 3, guard = 0;
+  while ((cy < maxD.getUTCFullYear() || (cy === maxD.getUTCFullYear() && cm <= maxD.getUTCMonth())) && guard < 180) {
+    if (!(cm === 2 && cy === curFY + 1)) out.push(MONTH_NAMES[cm] + ' ' + cy);
+    cm++; if (cm > 11) { cm = 0; cy++; }
+    guard++;
+  }
+  return out;
+}
+
+function getOpsFiltered() {
+  ensureOpsState();
+  const f = APP.state.ops, M = APP.model;
+  const fromS = f.from ? ymdToSerial(f.from) : null;
+  const toS = f.to ? ymdToSerial(f.to) : null;
+  return M.orders.filter(function (o) {
+    if (!inList(f.customer, o.normCustomer)) return false;
+    if (f.source && o.source !== f.source) return false;
+    if (!inList(f.month, o.month)) return false;
+    if (f.division && o.division !== f.division) return false;
+    if (f.status && o.status !== f.status) return false;
+    const ch = f.chart || {};
+    if (ch.status) {
+      if (ch.status === '(blank)') { if (o.status !== '') return false; }
+      else if (o.status !== ch.status) return false;
+    }
+    if (ch.avgMonth && o.month !== ch.avgMonth) return false;
+    if (ch.qtyMonth && o.month !== ch.qtyMonth) return false;
+    if (ch.achMonth && o.month !== ch.achMonth) return false;
+    if (ch.ageBand) {
+      const age = isNum(o.date) ? Math.max(0, Math.floor(M.todayS - o.date)) : 0;
+      if (ageBucket(age) !== ch.ageBand) return false;
+    }
+    if (f.kpi === 'open' && !(isOpenOrder(o) && o.pending > 0)) return false;
+    if (f.kpi === 'late' && onTimeState(o, M.nowS) !== false) return false;
+    if (f.kpi === 'partial' && !(isEligibleOrder(o) && o.qty > 0 && o.dispatched < o.qty)) return false;
+    if (f.kpi === 'rejected' && !isRejectedOrder(o)) return false;
+    if (fromS !== null && !(isNum(o.date) && o.date >= fromS)) return false;
+    if (toS !== null && !(isNum(o.date) && o.date < toS + 1)) return false;
+    return true;
+  });
+}
+function setOpsChartFilter(key, val) {
+  ensureOpsState();
+  if (!val) return;
+  APP.state.ops.chart[key] = (APP.state.ops.chart[key] === val) ? '' : val;
+  renderOps();
+}
+function setCustChartFilter(key, val) {
+  ensureCustState();
+  if (!val) return;
+  APP.state.cust.chart[key] = (APP.state.cust.chart[key] === val) ? '' : val;
+  renderCust();
+}
+function renderChartBar(hostId, label, activeValue, clearFn) {
+  const bar = document.getElementById(hostId);
+  if (!bar) return;
+  if (!activeValue) { bar.innerHTML = '<span class="crumb">' + esc(label) + ': click a bar to filter. Each chart filter is independent.</span>'; return; }
+  bar.innerHTML = '<span class="crumb">' + esc(label) + ':</span><span class="pill blue">' + esc(activeValue) + '</span><button class="btn sm" type="button">Clear filter</button>';
+  const b = bar.querySelector('button');
+  if (b) b.addEventListener('click', clearFn);
+}
+
+function renderOps() {
+  const M = APP.model;
+  if (!M) return;
+  ensureOpsState();
+  const f = APP.state.ops;
+  const allRows = getOpsFiltered();
+  const rows = f.kpi === 'rejected' ? allRows.filter(isRejectedOrder) : allRows.filter(isEligibleOrder);
+  const has = rows.length > 0;
+  const nowS = M.nowS;
+
+  /* ---------- KPIs ---------- */
+  const ids = new Set();
+  let oq = 0, cq = 0, dq = 0, pq = 0, onTimeN = 0, onTimePlanned = 0, rejCount = 0;
+  allRows.forEach(function (o) { if (isRejectedOrder(o)) rejCount++; });
+  rows.forEach(function (o) {
+    ids.add(o.orderNo); oq += o.qty; cq += o.confirmed; dq += o.dispatched;
+    if (isOpenOrder(o)) pq += (o.pending > 0 ? o.pending : 0);
+    const ot = onTimeState(o, nowS);
+    if (ot !== null) { onTimePlanned++; if (ot) onTimeN++; }
+  });
+  const setTxt = function (id, t) { const el = document.getElementById(id); if (el) el.textContent = t; };
+  setTxt('kpiOpsOrders', has ? fmtInt(ids.size) : '—');
+  setTxt('kpiOpsOrderQty', has ? fmtCompact(oq) : '—');
+  setTxt('kpiOpsDispatched', has ? fmtCompact(dq) : '—');
+  setTxt('kpiOpsFill', has && oq > 0 ? fmtPct(dq / oq * 100) : '—');
+  setTxt('kpiOpsConfirmed', has ? fmtCompact(cq) : '—');
+  setTxt('kpiOpsPending', has ? fmtCompact(pq) : '—');
+  setTxt('kpiOpsPendingCap', has ? ('Open orders only · ' + fmt2(pq) + ' MT') : 'MT pending');
+  setTxt('kpiOpsOnTime', onTimePlanned > 0 ? fmtPct(onTimeN / onTimePlanned * 100) : '—');
+  setTxt('kpiOpsOnTimeCap', onTimePlanned > 0 ? (fmtInt(onTimeN) + ' of ' + fmtInt(onTimePlanned) + ' planned dispatches') : 'Dispatch actual vs planned');
+  setTxt('kpiOpsRejected', fmtInt(rejCount));
+  setTxt('opsChipOrders', has ? fmtInt(ids.size) : '—');
+
+  /* ---------- chart filter bar ---------- */
+  renderOpsChartBar();
+
+  /* ---------- Avg delay by stage (late orders only) ---------- */
+  const map = new Map();
+  rows.forEach(function (o) {
+    const m = o.month || 'Unknown';
+    if (!map.has(m)) map.set(m, { approval: [], truck: [], lift: [], dispatch: [] });
+    const d = rowDelays(o, nowS), bucket = map.get(m);
+    if (d.approval !== null) bucket.approval.push(d.approval);
+    if (d.truck !== null) bucket.truck.push(d.truck);
+    if (d.lift !== null) bucket.lift.push(d.lift);
+    if (d.dispatch !== null) bucket.dispatch.push(d.dispatch);
+  });
+  const avgMonths = Array.from(map.keys()).sort(function (a, b) { return monthOrder(a) - monthOrder(b); });
+  function avg(arr) { return arr.length ? arr.reduce(function (s, v) { return s + v; }, 0) / arr.length : 0; }
+  makeChart('wrapAvgDelay', 'chartAvgDelay', {
+    type: 'bar',
+    data: {
+      labels: avgMonths,
+      datasets: [
+        { label: 'Approval Delay', data: avgMonths.map(function (m) { return +avg(map.get(m).approval).toFixed(2); }), backgroundColor: CHART_COLORS.blue },
+        { label: 'TruckPlan Delay', data: avgMonths.map(function (m) { return +avg(map.get(m).truck).toFixed(2); }), backgroundColor: CHART_COLORS.orange },
+        { label: 'Lifting Delay', data: avgMonths.map(function (m) { return +avg(map.get(m).lift).toFixed(2); }), backgroundColor: CHART_COLORS.purple },
+        { label: 'Dispatch Delay', data: avgMonths.map(function (m) { return +avg(map.get(m).dispatch).toFixed(2); }), backgroundColor: CHART_COLORS.green }
+      ]
+    },
+    options: {
+      onClick: function (evt, els) { if (els && els.length) setOpsChartFilter('avgMonth', avgMonths[els[0].index]); },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11.5 } } },
+        tooltip: Object.assign({}, TOOLTIP_STYLE, { callbacks: { label: function (c) { return c.dataset.label + ': ' + (c.raw ? c.raw.toFixed(2) : '0') + ' days'; } } }),
+        datalabels: Object.assign({}, DIALABELS_STYLE, { display: function (ctx) { return ctx.dataset.data[ctx.dataIndex] > 0; }, formatter: function (v) { return v ? v.toFixed(1) : ''; } })
+      },
+      scales: { x: { ticks: { font: { size: 11 } }, grid: { display: false } }, y: { beginAtZero: true, title: { display: true, text: 'Avg delay (days)', font: { size: 11 } }, ticks: { font: { size: 11 } }, grace: '12%' } }
+    }
+  }, !has, 'No orders match the current filters.');
+
+  /* ---------- Orders by status (all rows incl. rejected) ---------- */
+  const statusCount = new Map();
+  allRows.forEach(function (o) { const k = o.status || '(blank)'; statusCount.set(k, (statusCount.get(k) || 0) + 1); });
+  const statusArr = Array.from(statusCount.entries()).sort(function (a, b) { return b[1] - a[1]; });
+  makeChart('wrapStatus', 'chartStatus', {
+    type: 'bar',
+    data: { labels: statusArr.map(function (x) { return x[0]; }), datasets: [{ label: 'ORDERS', data: statusArr.map(function (x) { return x[1]; }), backgroundColor: CHART_COLORS.blue, barPercentage: 0.72 }] },
+    options: {
+      indexAxis: 'y',
+      onClick: function (evt, els) { if (els && els.length) { const v = statusArr[els[0].index][0]; setOpsChartFilter('status', (v === '(blank)') ? '(blank)' : v); } },
+      layout: { padding: { right: 42 } },
+      plugins: {
+        legend: { display: false },
+        tooltip: Object.assign({}, TOOLTIP_STYLE, { callbacks: { label: function (c) { return c.raw.toLocaleString('en-US') + ' orders'; } } }),
+        datalabels: Object.assign({}, DIALABELS_STYLE, { anchor: 'end', align: 'right', offset: 4, clamp: false, formatter: function (v) { return Number(v).toLocaleString('en-US'); } })
+      },
+      scales: { x: { beginAtZero: true, ticks: { precision: 0, font: { size: 10.5 } }, grid: { color: '#edf1f7' } }, y: { ticks: { font: { size: 11 } }, grid: { display: false } } }
+    }
+  }, !has && !allRows.length, 'No orders match the current filters.');
+
+  /* ---------- Qty over time (FY order, starts April, no March in current FY) ---------- */
+  const mq = new Map();
+  rows.forEach(function (o) {
+    const k = o.month || 'Unknown';
+    if (!mq.has(k)) mq.set(k, { qty: 0, conf: 0, disp: 0, pend: 0 });
+    const b = mq.get(k); b.qty += o.qty; b.conf += o.confirmed; b.disp += o.dispatched;
+    if (isOpenOrder(o)) b.pend += (o.pending > 0 ? o.pending : 0);
+  });
+  const axis = fyAxisMonths(Array.from(mq.keys()));
+  const multiYear = axis.length > 0 && axis[axis.length - 1].split(' ')[1] !== axis[0].split(' ')[1];
+  makeChart('wrapQtyTrend', 'chartQtyTrend', {
+    type: 'line',
+    data: {
+      labels: axis.map(function (k) { return multiYear ? k : k.split(' ')[0]; }),
+      datasets: [
+        { label: 'Order Qty', data: axis.map(function (k) { return mq.has(k) ? +mq.get(k).qty.toFixed(2) : 0; }), borderColor: CHART_COLORS.blue, backgroundColor: 'rgba(47,85,151,.08)', fill: true, tension: 0.3, pointRadius: 2.5, borderWidth: 2 },
+        { label: 'Confirmed Qty', data: axis.map(function (k) { return mq.has(k) ? +mq.get(k).conf.toFixed(2) : 0; }), borderColor: CHART_COLORS.orange, backgroundColor: 'rgba(237,125,49,.06)', fill: true, tension: 0.3, pointRadius: 2.5, borderWidth: 2 },
+        { label: 'Dispatched Qty', data: axis.map(function (k) { return mq.has(k) ? +mq.get(k).disp.toFixed(2) : 0; }), borderColor: CHART_COLORS.purple, backgroundColor: 'rgba(112,48,160,.05)', fill: true, tension: 0.3, pointRadius: 2.5, borderWidth: 2 },
+        { label: 'Pending Qty', data: axis.map(function (k) { return mq.has(k) ? +mq.get(k).pend.toFixed(2) : 0; }), borderColor: CHART_COLORS.green, backgroundColor: 'rgba(112,173,71,.06)', fill: true, tension: 0.3, pointRadius: 2.5, borderWidth: 2 }
+      ]
+    },
+    options: {
+      interaction: { mode: 'index', intersect: false },
+      onClick: function (evt, els) { if (els && els.length) setOpsChartFilter('qtyMonth', axis[els[0].index]); },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 14, font: { size: 11.5 } } },
+        tooltip: Object.assign({}, TOOLTIP_STYLE, { callbacks: { label: function (c) { return c.dataset.label + ': ' + fmtCompact(c.raw) + ' MT'; } } }),
+        datalabels: Object.assign({}, DIALABELS_STYLE, { display: true, align: 'top', anchor: 'end', offset: 3, clamp: true, font: { size: 9, weight: '600' }, formatter: function (v) { return v === null || v === undefined ? '' : fmtCompact(v); } })
+      },
+      scales: { x: { ticks: { font: { size: 10.5 }, maxRotation: 45, minRotation: 0 }, grid: { display: false } }, y: { beginAtZero: true, ticks: { callback: function (v) { return compactAxis(v); }, font: { size: 10.5 } }, grid: { color: '#edf1f7' }, title: { display: true, text: 'Qty (MT)', font: { size: 11 } } } }
+    }
+  }, axis.length === 0, 'No dated quantities for the current filters.');
+
+  /* ---------- Stage-wise delay analysis ---------- */
+  const stageKeys = [['approval', 'Order approval'], ['truck', 'Truck planning'], ['lift', 'Lifting'], ['dispatch', 'Dispatch']];
+  const stageRows = stageKeys.map(function (sk) {
+    let n = 0, sum = 0, mx = 0;
+    rows.forEach(function (o) {
+      const d = rowDelays(o, nowS)[sk[0]];
+      if (d !== null) { n++; sum += d; if (d > mx) mx = d; }
+    });
+    return { stage: sk[1], delayed: n, avg: n ? sum / n : null, max: n ? mx : null };
+  });
+  renderTable(document.getElementById('tblStageDelay'), {
+    id: 'stageDelay', rows: stageRows, searchable: false, emptyText: 'No orders match the current filters.',
+    columns: [
+      { key: 'stage', label: 'Stage', type: 'str' },
+      { key: 'delayed', label: 'Orders delayed', type: 'num', align: 'right', format: function (v) { return has ? esc(fmtInt(v)) : '—'; } },
+      { key: 'avg', label: 'Avg delay (days)', type: 'num', align: 'right', format: function (v) { return isNum(v) ? esc(fmt1(v)) : '—'; } },
+      { key: 'max', label: 'Max delay (days)', type: 'num', align: 'right', format: function (v) { return isNum(v) ? esc(fmt1(v)) : '—'; } }
+    ]
+  });
+
+  /* ---------- Pending order ageing ---------- */
+  const buckets = [
+    { label: '0–7 days', max: 7, n: 0, qty: 0 }, { label: '8–15 days', max: 15, n: 0, qty: 0 },
+    { label: '16–30 days', max: 30, n: 0, qty: 0 }, { label: '31–60 days', max: 60, n: 0, qty: 0 },
+    { label: '60+ days', max: Infinity, n: 0, qty: 0 }
+  ];
+  let openCount = 0, openQty = 0;
+  rows.forEach(function (o) {
+    if (!isOpenOrder(o) || !(o.pending > 0)) return;
+    openCount++; openQty += o.pending;
+    const age = isNum(o.date) ? Math.max(0, Math.floor(M.todayS - o.date)) : 0;
+    const b = buckets.find(function (x) { return age <= x.max; });
+    if (b) { b.n++; b.qty += o.pending; }
+  });
+  const ageNote = document.getElementById('ageingNote');
+  if (ageNote) ageNote.innerHTML = has ? ('<b>' + fmtInt(openCount) + '</b> open orders with pending quantity \u00B7 <b>' + fmt2(openQty) + ' MT</b> pending \u00B7 as of ' + serialToLabel(M.todayS) + '. Age is counted from the order date.') : 'No orders match the current filters.';
+  makeChart('wrapAgeing', 'chartAgeing', {
+    type: 'bar',
+    data: { labels: buckets.map(function (b) { return b.label; }), datasets: [{ label: 'Open orders', data: buckets.map(function (b) { return b.n; }), backgroundColor: CHART_COLORS.orange, barPercentage: 0.6 }] },
+    options: {
+      layout: { padding: { top: 16 } },
+      onClick: function (evt, els) { if (els && els.length) setOpsChartFilter('ageBand', buckets[els[0].index].label); },
+      plugins: {
+        legend: { display: false },
+        tooltip: Object.assign({}, TOOLTIP_STYLE, { callbacks: { label: function (c) { return c.raw + ' orders \u00B7 ' + fmt2(buckets[c.dataIndex].qty) + ' MT'; } } }),
+        datalabels: Object.assign({}, DIALABELS_STYLE, { formatter: function (v) { return v ? String(v) : ''; } })
+      },
+      scales: { x: { ticks: { font: { size: 11 } }, grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0, font: { size: 10.5 } }, grid: { color: '#edf1f7' }, title: { display: true, text: 'Open orders', font: { size: 11 } } } }
+    }
+  }, openCount === 0, has ? 'No open pending orders for the current filters.' : 'No orders match the current filters.');
+
+  /* ---------- Monthly dispatch achievement (FY axis) ---------- */
+  const achLabels = fyAxisMonths(Array.from(mq.keys()));
+  const ach = achLabels.map(function (k) { const b = mq.get(k); return (b && b.qty > 0) ? +(b.disp / b.qty * 100).toFixed(1) : null; });
+  makeChart('wrapMonthlyAch', 'chartMonthlyAch', {
+    type: 'bar',
+    data: { labels: achLabels.map(function (k) { return k.split(' ')[0]; }), datasets: [{ label: 'Dispatch achievement %', data: ach, backgroundColor: ach.map(function (v) { return v === null ? CHART_COLORS.grey : (v >= 75 ? '#3a9a45' : v >= 50 ? '#e69500' : CHART_COLORS.red); }), barPercentage: 0.6 }] },
+    options: {
+      layout: { padding: { top: 16 } },
+      onClick: function (evt, els) { if (els && els.length) setOpsChartFilter('achMonth', achLabels[els[0].index]); },
+      plugins: {
+        legend: { display: false },
+        tooltip: Object.assign({}, TOOLTIP_STYLE, { callbacks: { label: function (c) { return c.raw === null ? 'No order qty' : fmtPct(c.raw) + ' dispatched of ordered'; } } }),
+        datalabels: Object.assign({}, DIALABELS_STYLE, { formatter: function (v) { return v === null || v === undefined ? '' : v.toFixed(1) + '%'; } })
+      },
+      scales: { x: { ticks: { font: { size: 11 } }, grid: { display: false } }, y: { beginAtZero: true, max: 100, ticks: { callback: function (v) { return v + '%'; }, font: { size: 10.5 } }, grid: { color: '#edf1f7' } } }
+    }
+  }, achLabels.length === 0, 'No data for the current filters.');
+
+  /* ---------- Customer-wise fulfilment with local filters ---------- */
+  renderOpsFulfilment(rows);
+
+  /* ---------- Most-delayed table with stage/source/min days filters ---------- */
+  renderOpsDelayed(rows, nowS);
+
+  /* ---------- Needs Action Today ---------- */
+  renderNeedsAction(rows, nowS);
+
+  /* ---------- Plant vs Depot lead time ---------- */
+  renderLeadTime(rows);
+
+  /* ---------- MOU pacing (Operations view summary uses same logic) ---------- */
+  renderMouPacing(rows);
+}
+
+function renderOpsChartBar() {
+  ensureOpsState();
+  const ch = APP.state.ops.chart;
+  const clr = function (key) { return function () { APP.state.ops.chart[key] = ''; renderOps(); }; };
+  renderChartBar('chartAvgDelayBar', 'Avg delay chart filter (month)', ch.avgMonth, clr('avgMonth'));
+  renderChartBar('chartStatusBar', 'Status chart filter', ch.status, clr('status'));
+  renderChartBar('chartQtyTrendBar', 'Qty trend chart filter (month)', ch.qtyMonth, clr('qtyMonth'));
+  renderChartBar('chartAgeingBar', 'Ageing chart filter (age band)', ch.ageBand, clr('ageBand'));
+  renderChartBar('chartMonthlyAchBar', 'Monthly achievement chart filter (month)', ch.achMonth, clr('achMonth'));
+  const kpiBar = document.getElementById('opsKpiBar');
+  if (kpiBar) {
+    const labels = { open: 'Pending Qty: open orders with pending qty', late: 'On Time: late planned dispatches', partial: 'Fill Rate: orders not fully dispatched', rejected: 'Rejected orders' };
+    if (!APP.state.ops.kpi) kpiBar.innerHTML = '<span class="crumb">Click a KPI card to filter its underlying records.</span>';
+    else {
+      kpiBar.innerHTML = '<span class="crumb">KPI drilldown:</span><span class="pill blue">' + esc(labels[APP.state.ops.kpi] || APP.state.ops.kpi) + '</span><button class="btn sm" type="button">Clear KPI drilldown</button>';
+      const kb = kpiBar.querySelector('button');
+      if (kb) kb.addEventListener('click', function () { APP.state.ops.kpi = ''; renderOps(); });
+    }
+  }
+  const oldBar = document.getElementById('opsChartBar');
+  if (oldBar) oldBar.innerHTML = '';
+}
+
+function renderOpsFiltersBar() {
+  const f = APP.state.ops;
+  const fulHost = document.getElementById('opsFulFilters');
+  if (fulHost) {
+    if (!fulHost.dataset.built) {
+      fulHost.dataset.built = '1';
+      fulHost.innerHTML = '<div class="fgroup"><label>Division</label><div class="dropdown" id="ddFulDiv"></div></div>' +
+        '<div class="fgroup"><label>Source</label><div class="dropdown" id="ddFulSource"></div></div>' +
+        '<div class="fgroup"><label>Fill Rate Band</label><div class="dropdown" id="ddFulBand"></div></div>';
+    }
+    const divs = OPS_DIVISIONS.filter(function (d) { return APP.model.orders.some(function (o) { return o.division === d; }); });
+    initDropdown('ddFulDiv', 'fulDiv', [{ value: '', label: 'All divisions' }].concat(divs.map(function (d) { return { value: d, label: d }; })), f.fulDiv, function (v) { APP.state.ops.fulDiv = v; renderOps(); }, 'All divisions', 'Search division…');
+    initDropdown('ddFulSource', 'fulSource', [{ value: '', label: 'All sources' }, { value: 'Plant', label: 'Plant' }, { value: 'Depot', label: 'Depot' }], f.fulSource, function (v) { APP.state.ops.fulSource = v; renderOps(); }, 'All sources', 'Search source…');
+    initDropdown('ddFulBand', 'fulBand', [{ value: '', label: 'All bands' }, { value: 'low', label: 'Below 50%' }, { value: 'mid', label: '50% – 75%' }, { value: 'high', label: '75% and above' }], f.fulBand, function (v) { APP.state.ops.fulBand = v; renderOps(); }, 'All bands', 'Search band…');
+  }
+  const delHost = document.getElementById('opsDelayFilters');
+  if (delHost) {
+    if (!delHost.dataset.built) {
+      delHost.dataset.built = '1';
+      delHost.innerHTML = '<div class="fgroup"><label>Stage</label><div class="dropdown" id="ddDelayStage"></div></div>' +
+        '<div class="fgroup"><label>Source</label><div class="dropdown" id="ddDelaySource"></div></div>' +
+        '<div class="fgroup"><label>More than X days</label><input type="number" min="0" step="1" id="delayMinDays" class="num-input" style="width:100px" value="' + esc(f.delayMin === '' ? '' : f.delayMin) + '"></div>';
+    }
+    initDropdown('ddDelayStage', 'delayStage', [{ value: 'approval', label: 'Order approval' }, { value: 'truck', label: 'Truck planning' }, { value: 'lift', label: 'Lifting' }, { value: 'dispatch', label: 'Dispatch' }], f.delayStage || 'dispatch', function (v) { APP.state.ops.delayStage = v; renderOps(); }, 'Dispatch', 'Search stage…');
+    initDropdown('ddDelaySource', 'delaySource', [{ value: '', label: 'All sources' }, { value: 'Plant', label: 'Plant' }, { value: 'Depot', label: 'Depot' }], f.delaySource, function (v) { APP.state.ops.delaySource = v; renderOps(); }, 'All sources', 'Search source…');
+    const inp = document.getElementById('delayMinDays');
+    if (inp) inp.addEventListener('change', function () { APP.state.ops.delayMin = inp.value; renderOps(); });
+  }
+  const actEl = document.getElementById('actionDays');
+  if (actEl) { if (String(actEl.value) !== String(f.actionDays)) actEl.value = f.actionDays; }
+}
+
+function renderOpsFulfilment(rows) {
+  renderOpsFiltersBar();
+  const f = APP.state.ops;
+  let subset = rows.filter(function (o) {
+    if (f.fulDiv && o.division !== f.fulDiv) return false;
+    if (f.fulSource && o.source !== f.fulSource) return false;
+    return true;
+  });
+  const fMap = new Map();
+  subset.forEach(function (o) {
+    const k = o.normCustomer || '(blank)';
+    if (!fMap.has(k)) fMap.set(k, { customer: k, orders: new Set(), qty: 0, disp: 0, pend: 0 });
+    const b = fMap.get(k); b.orders.add(o.orderNo); b.qty += o.qty; b.disp += o.dispatched;
+    if (isOpenOrder(o)) b.pend += (o.pending > 0 ? o.pending : 0);
+  });
+  let fRows = Array.from(fMap.values()).map(function (b) {
+    return { customer: b.customer, orders: b.orders.size, qty: b.qty, disp: b.disp, pend: b.pend, fill: b.qty > 0 ? b.disp / b.qty * 100 : null };
+  });
+  if (f.fulBand) {
+    fRows = fRows.filter(function (r) {
+      if (!isNum(r.fill)) return false;
+      if (f.fulBand === 'low') return r.fill < 50;
+      if (f.fulBand === 'mid') return r.fill >= 50 && r.fill < 75;
+      return r.fill >= 75;
+    });
+  }
+  renderTable(document.getElementById('tblFulfilment'), {
+    id: 'opsFulfilment', rows: fRows, pageSize: 10, searchPlaceholder: 'Search customer…',
+    defaultSort: { key: 'qty', dir: 'desc' }, emptyText: 'No orders match the current filters.',
+    columns: [
+      { key: 'customer', label: 'Customer', type: 'str', wrap: true },
+      { key: 'orders', label: 'Orders', type: 'num', align: 'right', format: function (v) { return esc(fmtInt(v)); } },
+      { key: 'qty', label: 'Order Qty', type: 'num', align: 'right', format: function (v) { return esc(fmt2(v)); } },
+      { key: 'disp', label: 'Dispatched Qty', type: 'num', align: 'right', format: function (v) { return esc(fmt2(v)); } },
+      { key: 'pend', label: 'Pending Qty', type: 'num', align: 'right', format: function (v) { return esc(fmt2(v)); } },
+      { key: 'fill', label: 'Fill Rate %', type: 'num', align: 'right', format: function (v) {
+        if (!isNum(v)) return '—';
+        const cls = v < 50 ? 'red' : v < 75 ? 'amber' : 'green';
+        return '<span class="pill ' + cls + '">' + fmtPct(v) + '</span>';
+      } }
+    ]
+  });
+}
+
+function renderOpsDelayed(rows, nowS) {
+  const f = APP.state.ops;
+  const stage = f.delayStage || 'dispatch';
+  const minDays = f.delayMin === '' || f.delayMin === null || f.delayMin === undefined ? 0 : num(f.delayMin);
+  const stageLabel = { approval: 'Order approval', truck: 'Truck planning', lift: 'Lifting', dispatch: 'Dispatch' }[stage];
+  const delayed = [];
+  rows.forEach(function (o) {
+    if (f.delaySource && o.source !== f.delaySource) return;
+    const d = rowDelays(o, nowS)[stage];
+    if (d === null || d <= minDays) return;
+    delayed.push({ month: o.month || '—', orderNo: String(Math.round(o.orderNo)), customer: o.normCustomer || o.customer, material: o.material, source: o.source, stage: stageLabel, delay: d, overall: Math.round(d) });
+  });
+  delayed.sort(function (a, b) { return (b.delay - a.delay); });
+  renderTable(document.getElementById('tblTopDelayed'), {
+    id: 'topDelayed', rows: delayed.slice(0, 25), searchable: true, searchPlaceholder: 'Search order / customer…',
+    defaultSort: { key: 'delay', dir: 'desc' }, emptyText: 'No delays for the current stage and filters.',
+    columns: [
+      { key: 'month', label: 'Month', type: 'str' },
+      { key: 'orderNo', label: 'Order No', type: 'str' },
+      { key: 'customer', label: 'Customer', type: 'str', wrap: true },
+      { key: 'material', label: 'Material', type: 'str', wrap: true },
+      { key: 'source', label: 'Source', type: 'str' },
+      { key: 'stage', label: 'Stage', type: 'str' },
+      { key: 'delay', label: 'Delay (days)', type: 'num', align: 'right', format: function (v) { return esc(fmt1(v)); } }
+    ]
+  });
+}
+
+function renderNeedsAction(rows, nowS) {
+  const f = APP.state.ops;
+  const actEl = document.getElementById('actionDays');
+  if (actEl && !actEl._bound) {
+    actEl._bound = true;
+    actEl.addEventListener('change', function () { APP.state.ops.actionDays = Math.max(0, num(actEl.value)); renderOps(); });
+  }
+  const threshold = num(f.actionDays);
+  const out = [];
+  rows.forEach(function (o) {
+    if (!isOpenOrder(o)) return;
+    const si = stageDetail(o, nowS);
+    if (si.daysStuck === null || si.daysStuck <= threshold) return;
+    out.push({
+      customer: o.normCustomer || o.customer, orderNo: String(Math.round(o.orderNo)), material: o.material,
+      stage: si.stage, daysStuck: si.daysStuck, source: o.source || '—',
+      lastDateLabel: si.last !== null ? serialToLabel(si.last) : '—'
+    });
+  });
+  out.sort(function (a, b) { return b.daysStuck - a.daysStuck; });
+  renderTable(document.getElementById('tblNeedsAction'), {
+    id: 'needsAction', rows: out, pageSize: 12, searchPlaceholder: 'Search customer / order / material…',
+    defaultSort: { key: 'daysStuck', dir: 'desc' }, emptyText: 'No orders stuck for more than ' + threshold + ' day(s).',
+    columns: [
+      { key: 'customer', label: 'Customer', type: 'str', wrap: true },
+      { key: 'orderNo', label: 'Order No', type: 'str' },
+      { key: 'material', label: 'Material', type: 'str', wrap: true },
+      { key: 'stage', label: 'Current Stage', type: 'str', wrap: true },
+      { key: 'daysStuck', label: 'Days Stuck', type: 'num', align: 'right', format: function (v) { return '<span class="pill ' + (v > 7 ? 'red' : v > 2 ? 'amber' : 'grey') + '">' + esc(fmtInt(v)) + '</span>'; } },
+      { key: 'source', label: 'Source', type: 'str' },
+      { key: 'lastDateLabel', label: 'Ageing Date Used', type: 'str' }
+    ]
+  });
+}
+
+function renderLeadTime(rows) {
+  const groups = { Plant: { n: 0, leadSum: 0, lateN: 0, lateSum: 0 }, Depot: { n: 0, leadSum: 0, lateN: 0, lateSum: 0 } };
+  rows.forEach(function (o) {
+    const src = /depot/i.test(o.source) ? 'Depot' : (/plant/i.test(o.source) ? 'Plant' : null);
+    if (!src) return;
+    const p = dispatchPair(o);
+    if (isNum(p.act) && isNum(o.date)) {
+      const lead = p.act - o.date;
+      if (lead >= 0) { groups[src].n++; groups[src].leadSum += lead; }
+      if (isNum(p.plan) && p.act > p.plan) { groups[src].lateN++; groups[src].lateSum += (p.act - p.plan); }
+    }
+  });
+  const out = ['Plant', 'Depot'].map(function (s) {
+    const g = groups[s];
+    return {
+      source: s, orders: g.n,
+      avgLead: g.n ? g.leadSum / g.n : null,
+      lateOrders: g.lateN,
+      avgDelay: g.lateN ? g.lateSum / g.lateN : null
+    };
+  });
+  renderTable(document.getElementById('tblLeadTime'), {
+    id: 'leadTime', rows: out, searchable: false, emptyText: 'No dispatched orders with dated source data.',
+    columns: [
+      { key: 'source', label: 'Source', type: 'str' },
+      { key: 'orders', label: 'Dispatched Orders', type: 'num', align: 'right', format: function (v) { return esc(fmtInt(v)); } },
+      { key: 'avgLead', label: 'Avg Lead Time (days, order date → dispatch)', type: 'num', align: 'right', format: function (v) { return isNum(v) ? esc(fmt1(v)) : '—'; } },
+      { key: 'lateOrders', label: 'Late Dispatches', type: 'num', align: 'right', format: function (v) { return esc(fmtInt(v)); } },
+      { key: 'avgDelay', label: 'Avg Dispatch Delay – Late Only (days)', type: 'num', align: 'right', format: function (v) { return isNum(v) ? esc(fmt1(v)) : '—'; } }
+    ]
+  });
+}
+
+/* ---------------- MOU Pacing ---------------- */
+function buildMouRows(rows, todayS) {
+  const M = APP.model;
+  const mouMap = new Map();
+  M.mous.forEach(function (v, k) {
+    const p = String(k).split('||'); const c = normCust(p[0]), d = p[1];
+    if (!c || !d) return;
+    const kk = c + '||' + d;
+    mouMap.set(kk, (mouMap.get(kk) || 0) + v);
+  });
+  const liftedMap = new Map();
+  const fyLiftedMap = new Map();
+  const todayD = serialToUTCDate(todayS);
+  const curFY = todayD.getUTCMonth() >= 3 ? todayD.getUTCFullYear() : todayD.getUTCFullYear() - 1;
+  const fyStart = Date.UTC(curFY, 3, 1) / DAY_MS + 25569;
+  M.orders.forEach(function (o) {
+    if (!isEligibleOrder(o) || !o.normCustomer || !o.division) return;
+    const k = o.normCustomer + '||' + o.division;
+    if (isNum(o.date) && o.date >= fyStart) fyLiftedMap.set(k, (fyLiftedMap.get(k) || 0) + o.dispatched);
+  });
+  rows.forEach(function (o) {
+    if (!isEligibleOrder(o) || !o.normCustomer || !o.division) return;
+    const k = o.normCustomer + '||' + o.division;
+    liftedMap.set(k, (liftedMap.get(k) || 0) + o.dispatched);
+  });
+  const monthNowD = todayD;
+  const fyMonthIndex = monthNowD.getUTCMonth() >= 3 ? (monthNowD.getUTCMonth() - 3 + 1) : (monthNowD.getUTCMonth() + 10);
+  const elapsed = Math.max(1, Math.min(12, fyMonthIndex));
+  const out = [];
+  mouMap.forEach(function (annual, k) {
+    const p = k.split('||'); const customer = p[0], division = p[1];
+    const liftedRaw = liftedMap.get(k) || 0;
+    const liftedFY = fyLiftedMap.get(k) || 0;
+    const expected = annual * elapsed / 12;
+    // FY-to-date dispatch (1 April onward, all orders in scope) drives the annual MOU status.
+    // Month / date filters never change this status.
+    const status = liftedFY <= 0 ? 'Nothing lifted' : (liftedFY >= expected ? 'Ahead' : 'Behind');
+    out.push({
+      customer: customer, division: division, annual: annual, lifted: liftedFY, liftedFY: liftedFY, liftedFiltered: liftedRaw,
+      progress: annual > 0 ? liftedFY / annual * 100 : null,
+      expected: expected, variance: liftedFY - expected, status: status, month: elapsed
+    });
+  });
+  out.sort(function (a, b) { return Math.abs(b.variance) - Math.abs(a.variance) || b.annual - a.annual; });
+  return out;
+}
+function renderMouPacing(rows) {
+  const M = APP.model;
+  ensureCustState();
+  const todayS = M.todayS;
+  const all = buildMouRows(rows, todayS);
+  const f = APP.state.cust;
+  const showHost = document.getElementById('mouPacingSummary');
+  const sumAhead = all.filter(function (r) { return r.status === 'Ahead'; }).length;
+  const sumBehind = all.filter(function (r) { return r.status === 'Behind'; }).length;
+  const sumNone = all.filter(function (r) { return r.status === 'Nothing lifted'; }).length;
+  if (showHost) {
+    showHost.innerHTML =
+      '<span class="mini-stat clickable" data-mou="Ahead"><b>' + sumAhead + '</b> Ahead of MOU</span>' +
+      '<span class="mini-stat warn clickable" data-mou="Behind"><b>' + sumBehind + '</b> Behind MOU</span>' +
+      '<span class="mini-stat clickable" data-mou="Nothing lifted"><b>' + sumNone + '</b> MOUs with nothing lifted</span>';
+    showHost.querySelectorAll('[data-mou]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        const v = el.getAttribute('data-mou');
+        APP.state.cust.mouAhead = (APP.state.cust.mouAhead === v) ? '' : v;
+        renderCust();
+      });
+    });
+  }
+  const host = document.getElementById('mouFilters');
+  if (host) {
+    if (!host.dataset.built) {
+      host.dataset.built = '1';
+      host.innerHTML = '<div class="fgroup"><label>Division</label><div class="dropdown" id="ddMouDiv"></div></div>' +
+        '<div class="fgroup"><label>Ahead / Behind</label><div class="dropdown" id="ddMouAhead"></div></div>';
+    }
+    const divs = OPS_DIVISIONS.filter(function (d) { return all.some(function (r) { return r.division === d; }); });
+    initDropdown('ddMouDiv', 'mouDiv', [{ value: '', label: 'All divisions' }].concat(divs.map(function (d) { return { value: d, label: d }; })), f.mouDiv, function (v) { APP.state.cust.mouDiv = v; renderCust(); }, 'All divisions', 'Search division…');
+    initDropdown('ddMouAhead', 'mouAhead', [{ value: '', label: 'All MOU status' }, { value: 'Ahead', label: 'Ahead of MOU' }, { value: 'Behind', label: 'Behind MOU' }, { value: 'Nothing lifted', label: 'Nothing lifted' }], f.mouAhead, function (v) { APP.state.cust.mouAhead = v; renderCust(); }, 'All MOU status', 'Search status…');
+  }
+  const filtered = all.filter(function (r) {
+    if (f.mouDiv && r.division !== f.mouDiv) return false;
+    if (f.mouAhead && r.status !== f.mouAhead) return false;
+    return true;
+  });
+  if (!APP.model._mouBuilt) APP.model._mouBuilt = true;
+  renderTable(document.getElementById('tblTargets'), {
+    id: 'mouPacing', rows: filtered, pageSize: 15, searchPlaceholder: 'Search customer / division / status…',
+    defaultSort: { key: 'annual', dir: 'desc' }, emptyText: 'No MOU rows match the current filters.',
+    columns: [
+      { key: 'customer', label: 'Customer', type: 'str', wrap: true },
+      { key: 'division', label: 'Division', type: 'str' },
+      { key: 'annual', label: 'Annual MOU (MT)', type: 'num', align: 'right', format: function (v) { return esc(fmtAmount(v)); } },
+      { key: 'lifted', label: 'Lifted (MT)', type: 'num', align: 'right', format: function (v) { return esc(fmt2(v)); } },
+      { key: 'progress', label: 'Progress %', type: 'num', align: 'right', format: function (v) { return isNum(v) ? esc(fmtPct(v)) : '—'; } },
+      { key: 'expected', label: 'Expected by Month ' + (elapsedLabel()) + ' (MT)', type: 'num', align: 'right', format: function (v) { return esc(fmt2(v)); } },
+      { key: 'variance', label: 'Variance (MT)', type: 'num', align: 'right', format: function (v) { return (v > 0 ? '+' : '') + esc(fmt2(v)); } },
+      { key: 'status', label: 'Status', type: 'str', format: function (v) {
+        const cls = v === 'Ahead' ? 'green' : v === 'Behind' ? 'red' : 'grey';
+        return '<span class="pill ' + cls + '">' + esc(v) + '</span>';
+      } }
+    ]
+  });
+}
+function elapsedLabel() {
+  const d = serialToUTCDate(todaySerial());
+  const idx = d.getUTCMonth() >= 3 ? (d.getUTCMonth() - 3 + 1) : (d.getUTCMonth() + 10);
+  return String(Math.max(1, Math.min(12, idx)));
+}
+
+/* ============================================================
+   CUSTOMER360
+   ============================================================ */
+function getCustOrders() {
+  ensureCustState();
+  const f = APP.state.cust;
+  const fromS = f.from ? ymdToSerial(f.from) : null;
+  const toS = f.to ? ymdToSerial(f.to) : null;
+  return APP.model.orders.filter(function (o) {
+    if (!inList(f.customer, o.normCustomer)) return false;
+    if (!inList(f.month, o.orderMonth)) return false;
+    if (f.division && o.division !== f.division) return false;
+    if (f.source && o.source !== f.source) return false;
+    if (f.material && o.material !== f.material) return false;
+    if (f.status && o.status !== f.status) return false;
+    const ch = f.chart || {};
+    if (ch.trendMonth && o.orderMonth !== ch.trendMonth) return false;
+    if (ch.trendDiv && o.division !== ch.trendDiv) return false;
+    if (fromS !== null && !(isNum(o.date) && o.date >= fromS)) return false;
+    if (toS !== null && !(isNum(o.date) && o.date < toS + 1)) return false;
+    return true;
+  });
+}
+function creditScopeRows() {
+  ensureCustState();
+  const f = APP.state.cust;
+  const poly = f.division ? DIV_POLYMER[f.division] : null;
+  return APP.model.credit.filter(function (c) {
+    if (f.customer.length && f.customer.indexOf(c.normName) < 0) return false;
+    if (poly && c.division !== poly) return false;
+    if (f.creditDiv && c.division !== f.creditDiv) return false;
+    return true;
+  });
+}
+function creditStatusOf(b) {
+  if (b.exp < 0) return 'Credit balance';
+  if (b.limit <= 0) return b.exp > 0 ? 'No limit set' : 'Within limit';
+  if (b.exp > b.limit) return 'Over limit';
+  if (b.exp >= 0.8 * b.limit) return 'Near limit';
+  return 'Within limit';
+}
+function renderCust() {
+  const M = APP.model;
+  if (!M) return;
+  ensureCustState();
+  const f = APP.state.cust;
+  const rows = getCustOrders();
+  const has = rows.length > 0;
+  const setTxt = function (id, t) { const el = document.getElementById(id); if (el) el.textContent = t; };
+
+  /* ---------- KPI cards ---------- */
+  const creditRows = M.credit;
+  let limit = null, used = null, balance = null, overdue = 0, capScope = '', capUsed = '', capOverdue = '';
+  const sumKnownBy = function (arr, k) { const vals = arr.map(function (r) { return r[k]; }).filter(isNum); return vals.length ? vals.reduce(function (a, b) { return a + b; }, 0) : null; };
+  if (f.customer.length === 1) {
+    const cust = f.customer[0];
+    const cr = creditRows.filter(function (c) { return c.normName === cust; });
+    if (cr.length) { limit = sumKnownBy(cr, 'limit'); used = sumKnownBy(cr, 'exposure'); balance = sumKnownBy(cr, 'balance'); }
+    overdue = M.overdueByCustomer[cust] || 0;
+    capScope = 'Customer: ' + cust; capUsed = 'Customer: ' + cust; capOverdue = '\u20B9 \u00B7 Customer overdue';
+  } else if (f.division) {
+    const poly = DIV_POLYMER[f.division];
+    const cr = creditRows.filter(function (c) { return c.division === poly; });
+    if (cr.length) { limit = sumKnownBy(cr, 'limit'); used = sumKnownBy(cr, 'exposure'); balance = sumKnownBy(cr, 'balance'); }
+    overdue = M.overdueByDivision[poly] || 0;
+    capScope = 'Division: ' + poly; capUsed = 'Division: ' + poly; capOverdue = '\u20B9 \u00B7 ' + poly + ' overdue';
+  } else {
+    limit = M.companyCreditLimit; used = M.companyUsedExposure; balance = M.companyBalanceLimit;
+    overdue = M.companyOverdueAmount === null ? M.totalOverdue : M.companyOverdueAmount;
+    capScope = 'Company-wide: Company\'s Credit'; capUsed = 'Company-wide exposure from Company\'s Credit';
+    capOverdue = (overdue > 0 ? 'Company-wide overdue' : 'No overdue') + ' \u00B7 Company\'s Credit';
+  }
+  if (balance === null && limit !== null && used !== null) balance = limit - used;
+  setTxt('kpiCustLimit', limit === null ? '—' : fmtAmount(limit));
+  setTxt('kpiCustBalance', balance === null ? '—' : fmtAmount(balance));
+  setTxt('kpiCustUsed', used === null ? '—' : fmtAmount(used));
+  setTxt('kpiCustOverdue', fmtInt(Math.round(overdue)));
+  setTxt('kpiCustLimitCap', capScope);
+  setTxt('kpiCustUsedCap', capUsed);
+  setTxt('kpiCustOverdueCap', capOverdue);
+  const ovCard = document.getElementById('kpiCustOverdueCard');
+  if (ovCard) ovCard.classList.toggle('red', overdue > 0);
+  const openCount = rows.filter(isOpenOrder).length;
+  setTxt('custChipOrders', has ? fmtInt(openCount) : '0');
+
+  /* ---------- Customer credit by division ---------- */
+  const divMap = new Map();
+  creditScopeRows().forEach(function (c) {
+    if (!c.division) return;
+    if (!divMap.has(c.division)) divMap.set(c.division, { division: c.division, limit: 0, used: 0 });
+    const b = divMap.get(c.division); b.limit += c.limit; b.used += c.exposure;
+  });
+  const divRows = Array.from(divMap.values()).map(function (b) {
+    return { division: b.division, limit: b.limit, used: b.used, balance: b.limit - b.used, util: b.limit > 0 ? b.used / b.limit * 100 : null };
+  });
+  renderTable(document.getElementById('tblCreditDivision'), {
+    id: 'creditDivision', rows: divRows, searchable: true, searchPlaceholder: 'Search division…',
+    defaultSort: { key: 'limit', dir: 'desc' }, emptyText: 'No credit rows with a division for the current filters.',
+    columns: [
+      { key: 'division', label: 'Division', type: 'str' },
+      { key: 'limit', label: 'Credit Limit', type: 'num', align: 'right', format: function (v) { return esc(fmtAmount(v)); } },
+      { key: 'used', label: 'Used (Exposure)', type: 'num', align: 'right', format: function (v) { return esc(fmtAmount(v)); } },
+      { key: 'balance', label: 'Balance Limit', type: 'num', align: 'right', format: function (v) { return esc(fmtAmount(v)); } },
+      { key: 'util', label: 'Utilisation %', type: 'num', align: 'right', format: function (v) {
+        if (!isNum(v)) return '—';
+        const cls = v > 100 ? 'red' : v >= 80 ? 'amber' : 'green';
+        return '<span class="pill ' + cls + '">' + fmtPct(v) + '</span>';
+      } }
+    ]
+  });
+
+  /* ---------- Order Status Pivot: Customer -> (Material -> City) or (City -> Material) ---------- */
+  renderOrderPivot(rows);
+
+  /* ---------- Division-wise monthly dispatch trend ---------- */
+  const mtMonths = [];
+  const mtSet = {};
+  rows.forEach(function (o) { if (o.orderMonth && monthSerialFromKey(o.orderMonth) !== null) mtSet[o.orderMonth] = true; });
+  fyAxisMonths(Object.keys(mtSet)).forEach(function (k) { mtMonths.push(k); });
+  const seriesDivs = f.division ? [f.division] : OPS_DIVISIONS;
+  const seriesColors = [CHART_COLORS.blue, CHART_COLORS.orange, CHART_COLORS.purple, CHART_COLORS.green];
+  const mtData = {};
+  rows.forEach(function (o) { if (!o.orderMonth || !o.division) return; const k = o.orderMonth + '||' + o.division; mtData[k] = (mtData[k] || 0) + o.dispatched; });
+  makeChart('wrapMatTrend', 'chartMatTrend', {
+    type: 'bar',
+    data: {
+      labels: mtMonths.map(function (k) { return k.split(' ')[0]; }),
+      datasets: seriesDivs.map(function (d) {
+        return { label: d, data: mtMonths.map(function (k) { return +(mtData[k + '||' + d] || 0).toFixed(2); }), backgroundColor: seriesColors[OPS_DIVISIONS.indexOf(d) % seriesColors.length], barPercentage: 0.8, categoryPercentage: 0.78 };
+      })
+    },
+    options: {
+      layout: { padding: { top: 16 } },
+      onClick: function (evt, els) {
+        if (!els || !els.length) return;
+        ensureCustState();
+        const mo = mtMonths[els[0].index], dv = seriesDivs[els[0].datasetIndex] || '';
+        const ch = APP.state.cust.chart;
+        const same = ch.trendMonth === mo && ch.trendDiv === dv;
+        ch.trendMonth = same ? '' : mo; ch.trendDiv = same ? '' : dv;
+        renderCust();
+      },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11.5 } } },
+        tooltip: Object.assign({}, TOOLTIP_STYLE, { callbacks: { label: function (c) { return c.dataset.label + ': ' + fmtCompact(c.raw) + ' MT'; } } }),
+        datalabels: Object.assign({}, DIALABELS_STYLE, { display: function (ctx) { return ctx.dataset.data[ctx.dataIndex] !== null && ctx.dataset.data[ctx.dataIndex] !== 0; }, align: 'top', anchor: 'end', offset: 2, clamp: true, font: { size: 9, weight: '600' }, formatter: function (v) { return fmtCompact(v); } })
+      },
+      scales: { x: { ticks: { font: { size: 11 } }, grid: { display: false } }, y: { beginAtZero: true, ticks: { callback: function (v) { return compactAxis(v); }, font: { size: 10.5 } }, grid: { color: '#edf1f7' }, title: { display: true, text: 'Dispatched Qty (MT)', font: { size: 11 } } } }
+    }
+  }, mtMonths.length === 0, 'No dispatched quantities for the current filters.');
+
+  /* ---------- MOU Pacing ---------- */
+  renderMouPacing(rows);
+
+  /* ---------- Credit utilisation & limit alerts ---------- */
+  const cuMap = new Map();
+  creditScopeRows().forEach(function (c) {
+    const k = c.normName || c.name;
+    if (!cuMap.has(k)) cuMap.set(k, { customer: k, limit: 0, exp: 0 });
+    const b = cuMap.get(k); b.limit += (isNum(c.limit) ? c.limit : 0); b.exp += (isNum(c.exposure) ? c.exposure : 0);
+  });
+  let cuRows = Array.from(cuMap.values()).map(function (b) {
+    const status = creditStatusOf(b);
+    return { customer: b.customer, limit: b.limit, exp: b.exp, balance: b.limit - b.exp, util: b.limit > 0 ? b.exp / b.limit * 100 : null, status: status };
+  });
+  const nOver = cuRows.filter(function (r) { return r.status === 'Over limit'; }).length;
+  const nNear = cuRows.filter(function (r) { return r.status === 'Near limit'; }).length;
+  const nWithin = cuRows.filter(function (r) { return r.status === 'Within limit'; }).length;
+  const withLimit = cuRows.filter(function (r) { return r.limit > 0; }).length;
+  const alertEl = document.getElementById('creditAlerts');
+  if (alertEl) {
+    alertEl.innerHTML =
+      '<span class="mini-stat warn clickable" data-credit="over"><b>' + nOver + '</b> Over Limit</span>' +
+      '<span class="mini-stat warn clickable" data-credit="near"><b>' + nNear + '</b> Near Limit (\u226580%)</span>' +
+      '<span class="mini-stat clickable" data-credit="within"><b>' + nWithin + '</b> Within Limit</span>' +
+      '<span class="mini-stat clickable" data-credit=""><b>' + withLimit + '</b> customers with a credit limit</span>';
+    alertEl.querySelectorAll('[data-credit]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        const v = el.getAttribute('data-credit');
+        APP.state.cust.creditBand = (APP.state.cust.creditBand === v) ? '' : v;
+        renderCust();
+      });
+    });
+  }
+  const creditHost = document.getElementById('creditFilters');
+  if (creditHost) {
+    if (!creditHost.dataset.built) {
+      creditHost.dataset.built = '1';
+      creditHost.innerHTML = '<div class="fgroup"><label>Over / Near / Within Limit</label><div class="dropdown" id="ddCreditBand"></div></div>' +
+        '<div class="fgroup"><label>Division</label><div class="dropdown" id="ddCreditDiv"></div></div>' +
+        '<div class="fgroup"><label>Utilisation % min</label><input type="number" id="creditUtilMin" class="num-input" step="1" style="width:110px" value="' + esc(f.creditUtil) + '"></div>';
+    }
+    initDropdown('ddCreditBand', 'creditBand', [{ value: '', label: 'All statuses' }, { value: 'over', label: 'Over Limit' }, { value: 'near', label: 'Near Limit' }, { value: 'within', label: 'Within Limit' }], f.creditBand, function (v) { APP.state.cust.creditBand = v; renderCust(); }, 'All statuses', 'Search status…');
+    initDropdown('ddCreditDiv', 'creditDiv', [{ value: '', label: 'All divisions' }, { value: 'Poly Propylene', label: 'PP (Poly Propylene)' }, { value: 'Poly Ethylene', label: 'HDLL / LDPE (Poly Ethylene)' }, { value: 'Poly Vinyl Chloride', label: 'PVC (Poly Vinyl Chloride)' }], f.creditDiv, function (v) { APP.state.cust.creditDiv = v; renderCust(); }, 'All divisions', 'Search division…');
+    const um = document.getElementById('creditUtilMin');
+    if (um) um.addEventListener('change', function () { APP.state.cust.creditUtil = um.value; renderCust(); });
+  }
+  const creditFiltered = cuRows.filter(function (r) {
+    if (f.creditBand === 'over' && r.status !== 'Over limit') return false;
+    if (f.creditBand === 'near' && r.status !== 'Near limit') return false;
+    if (f.creditBand === 'within' && r.status !== 'Within limit') return false;
+    if (f.creditDiv) {
+      const crD = creditScopeRows().some(function (c) { return (c.normName || c.name) === r.customer && c.division === f.creditDiv; });
+      if (!crD) return false;
+    }
+    if (f.creditUtil !== '' && f.creditUtil !== null && f.creditUtil !== undefined && (r.util === null || r.util < num(f.creditUtil))) return false;
+    if (f.kpi === 'limit' && !(r.limit > 0)) return false;
+    if (f.kpi === 'used' && !(r.exp > 0)) return false;
+    if (f.kpi === 'balance' && !(r.balance > 0)) return false;
+    return true;
+  });
+  renderCustChartBar();
+  renderTable(document.getElementById('tblCreditUtil'), {
+    id: 'creditUtil', rows: creditFiltered, pageSize: 10, searchPlaceholder: 'Search customer / status…',
+    defaultSort: { key: 'util', dir: 'desc' }, emptyText: 'No credit rows for the current filters.',
+    columns: [
+      { key: 'customer', label: 'Customer', type: 'str', wrap: true },
+      { key: 'limit', label: 'Credit Limit', type: 'num', align: 'right', format: function (v) { return esc(fmtAmount(v)); } },
+      { key: 'exp', label: 'Used (Exposure)', type: 'num', align: 'right', format: function (v) { return esc(fmtAmount(v)); } },
+      { key: 'balance', label: 'Balance', type: 'num', align: 'right', format: function (v) { return esc(fmtAmount(v)); } },
+      { key: 'util', label: 'Util %', type: 'num', align: 'right', format: function (v) {
+        if (!isNum(v)) return '—';
+        const cls = v > 100 ? 'red' : v >= 80 ? 'amber' : 'green';
+        return '<span class="pill ' + cls + '">' + fmtPct(v) + '</span>';
+      } },
+      { key: 'status', label: 'Status', type: 'str', wrap: true, format: function (v) {
+        const cls = v === 'Over limit' ? 'red' : v === 'Near limit' ? 'amber' : v === 'Credit balance' ? 'blue' : v === 'No limit set' ? 'grey' : 'green';
+        return '<span class="pill ' + cls + '">' + esc(v) + '</span>';
+      } }
+    ]
+  });
+
+  /* ---------- Customer fulfilment vs exposure ---------- */
+  const xMap = new Map();
+  rows.forEach(function (o) {
+    const k = o.normCustomer || '(blank)';
+    if (!xMap.has(k)) xMap.set(k, { customer: k, qty: 0, disp: 0, pend: 0 });
+    const b = xMap.get(k); b.qty += o.qty; b.disp += o.dispatched;
+    if (isOpenOrder(o)) b.pend += (o.pending > 0 ? o.pending : 0);
+  });
+  const xCredit = new Map();
+  creditScopeRows().forEach(function (c) {
+    const k = c.normName; if (!k) return;
+    if (!xCredit.has(k)) xCredit.set(k, { limit: 0, exp: 0, divisions: {} });
+    const b = xCredit.get(k); b.limit += (isNum(c.limit) ? c.limit : 0); b.exp += (isNum(c.exposure) ? c.exposure : 0);
+    if (c.division) b.divisions[c.division] = true;
+  });
+  let xRows = Array.from(xMap.values()).map(function (b) {
+    const cr = xCredit.get(b.customer) || { limit: 0, exp: 0, divisions: {} };
+    return {
+      customer: b.customer, qty: b.qty, disp: b.disp, pend: b.pend, fill: b.qty > 0 ? b.disp / b.qty * 100 : null,
+      limit: cr.limit, exp: cr.exp, util: cr.limit > 0 ? cr.exp / cr.limit * 100 : null,
+      overdue: M.overdueByCustomer[b.customer] || 0, overLimit: cr.limit > 0 && cr.exp > cr.limit, divisions: cr.divisions
+    };
+  });
+  const xHost = document.getElementById('crossFilters');
+  if (xHost) {
+    if (!xHost.dataset.built) {
+      xHost.dataset.built = '1';
+      xHost.innerHTML = '<div class="fgroup"><label>Over Limit</label><div class="dropdown" id="ddCrossOver"></div></div>' +
+        '<div class="fgroup"><label>Division</label><div class="dropdown" id="ddCrossDiv"></div></div>';
+    }
+    initDropdown('ddCrossOver', 'crossOver', [{ value: '', label: 'All customers' }, { value: 'yes', label: 'Over Limit only' }, { value: 'no', label: 'Not over limit' }], f.crossOver, function (v) { APP.state.cust.crossOver = v; renderCust(); }, 'All customers', 'Search…');
+    initDropdown('ddCrossDiv', 'crossDiv', [{ value: '', label: 'All divisions' }].concat(OPS_DIVISIONS.map(function (d) { return { value: DIV_POLYMER[d], label: d + ' (' + DIV_POLYMER[d] + ')' }; })), f.crossDiv, function (v) { APP.state.cust.crossDiv = v; renderCust(); }, 'All divisions', 'Search division…');
+  }
+  const creditFilterActive = !!(f.creditBand || (f.creditUtil !== '' && f.creditUtil !== null && f.creditUtil !== undefined));
+  const creditAllowed = new Set(creditFiltered.map(function (r) { return r.customer; }));
+  xRows = xRows.filter(function (r) {
+    if (f.crossOver === 'yes' && !r.overLimit) return false;
+    if (f.crossOver === 'no' && r.overLimit) return false;
+    if (f.crossDiv && !r.divisions[f.crossDiv]) return false;
+    if (creditFilterActive && !creditAllowed.has(r.customer)) return false;
+    return true;
+  });
+  const xTotalQty = xRows.reduce(function (s, r) { return s + r.qty; }, 0);
+  const xTotalExposure = xRows.reduce(function (s, r) { return s + r.exp; }, 0);
+  let xCum = 0;
+  xRows.sort(function (a, b) { return b.qty - a.qty; });
+  xRows.forEach(function (r) {
+    r.share = xTotalQty > 0 ? r.qty / xTotalQty * 100 : null;
+    xCum += r.share || 0; r.cumShare = r.share === null ? null : xCum;
+    r.expShare = Math.abs(xTotalExposure) > 0 ? r.exp / xTotalExposure * 100 : null;
+  });
+  renderTable(document.getElementById('tblCross'), {
+    id: 'crossDash', rows: xRows, pageSize: 10, searchPlaceholder: 'Search customer…',
+    defaultSort: { key: 'qty', dir: 'desc' }, emptyText: 'No orders match the current filters.',
+    columns: [
+      { key: 'customer', label: 'Customer', type: 'str', wrap: true },
+      { key: 'qty', label: 'Order Qty', type: 'num', align: 'right', format: function (v) { return esc(fmt2(v)); } },
+      { key: 'disp', label: 'Dispatched', type: 'num', align: 'right', format: function (v) { return esc(fmt2(v)); } },
+      { key: 'pend', label: 'Open Pending', type: 'num', align: 'right', format: function (v) { return esc(fmt2(v)); } },
+      { key: 'fill', label: 'Fill %', type: 'num', align: 'right', format: function (v) { return isNum(v) ? esc(fmtPct(v)) : '—'; } },
+      { key: 'limit', label: 'Credit Limit', type: 'num', align: 'right', format: function (v) { return esc(fmtAmount(v)); } },
+      { key: 'exp', label: 'Exposure', type: 'num', align: 'right', format: function (v) { return esc(fmtAmount(v)); } },
+      { key: 'util', label: 'Util %', type: 'num', align: 'right', format: function (v) { return isNum(v) ? esc(fmtPct(v)) : '—'; } },
+      { key: 'overLimit', label: 'Over Limit', type: 'str', format: function (v) { return v ? '<span class="pill red">Over limit</span>' : '—'; } },
+      { key: 'overdue', label: 'Overdue', type: 'num', align: 'right', format: function (v) { return v > 0 ? '<span class="pill red">' + esc(fmtAmount(v)) + '</span>' : '—'; } }
+    ]
+  });
+
+  /* ---------- Credit vs Open Orders ---------- */
+  renderCreditVsOpen(rows, cuMap);
+
+  /* ---------- Overdue invoices ---------- */
+  const polyDiv = f.division ? DIV_POLYMER[f.division] : null;
+  const ovRows = M.overdueRows.filter(function (r) {
+    if (f.customer.length && f.customer.indexOf(r.customerKey) < 0) return false;
+    if (polyDiv && r.division !== polyDiv) return false;
+    return true;
+  }).map(function (r) {
+    return { payer: r.customerKey || normCust(r.payer) || r.payer, invoiceNo: r.invoiceNo, due: r.due, dueLabel: serialToLabel(r.due), days: Math.max(0, Math.floor(M.todayS - r.due)), payable: r.payable };
+  });
+  renderTable(document.getElementById('tblOverdueInvoices'), {
+    id: 'overdueInvoices', rows: ovRows, searchable: true, searchPlaceholder: 'Search payer / invoice…',
+    defaultSort: { key: 'due', dir: 'asc' }, emptyText: M.overdueRows.length === 0 ? 'The D2C worksheet returned no pending invoices.' : 'No overdue pending invoices for the current filters.',
+    columns: [
+      { key: 'payer', label: 'Payer', type: 'str', wrap: true },
+      { key: 'invoiceNo', label: 'Invoice No', type: 'str' },
+      { key: 'due', label: 'Due Date', type: 'num', format: function (v, r) { return esc(r.dueLabel); } },
+      { key: 'days', label: 'Days Overdue', type: 'num', align: 'right', format: function (v) { return esc(fmtInt(v)); } },
+      { key: 'payable', label: 'Payable (\u20B9)', type: 'num', align: 'right', format: function (v) { return esc(fmtAmount(v)); } }
+    ]
+  });
+}
+
+function renderOrderPivot(rows) {
+  const host = document.getElementById('tblOrderStatus');
+  const controls = document.getElementById('orderStatusDrillControls');
+  const subtitle = document.getElementById('orderStatusSubtitle');
+  if (!window.ORDER_PIVOT_STATE) window.ORDER_PIVOT_STATE = { layout: 'cmc', open: new Set(), search: '' };
+  const ps = window.ORDER_PIVOT_STATE;
+  if (!ps.open) ps.open = new Set();
+  const f = APP.state.cust;
+  function newTotals(label) { return { label: label, orderQty: 0, dispQty: 0, rejected: 0, inProcess: 0, approved: 0 }; }
+  function addOrder(t, o) {
+    t.orderQty += o.qty || 0; t.dispQty += o.dispatched || 0;
+    if (o.status === 'Order Rejected') t.rejected += o.qty || 0;
+    else if (o.status === 'Order Under Approval') t.inProcess += o.qty || 0;
+    else if (o.status === 'Truck Planning in Progress' || o.status === 'Truck Loading') t.approved += o.qty || 0;
+  }
+  function cells(x) {
+    const bal = x.orderQty - x.rejected - x.dispQty;
+    return '<td class="num">' + esc(fmt2(x.orderQty)) + '</td><td class="num">' + esc(fmt2(x.dispQty)) + '</td><td class="num">' + esc(fmt2(bal)) + '</td><td class="num">' + esc(fmt2(x.inProcess)) + '</td><td class="num">' + esc(fmt2(x.approved)) + '</td><td class="num">' + esc(fmt2(x.rejected)) + '</td>';
+  }
+  const l1Field = ps.layout === 'cmmc' ? 'city' : 'material';
+  const l2Field = ps.layout === 'cmmc' ? 'material' : 'city';
+  const l1Label = l1Field === 'city' ? 'City' : 'Material';
+  const l2Label = l2Field === 'city' ? 'City' : 'Material';
+  function fieldVal(o, fld) {
+    if (fld === 'city') return o.city || '(city not available)';
+    return o.material || '(blank material)';
+  }
+  const tree = new Map();
+  rows.forEach(function (o) {
+    const ck = o.normCustomer || '(blank)';
+    if (!tree.has(ck)) tree.set(ck, Object.assign(newTotals(o.normCustomer || o.customer || '(blank customer)'), { key: ck, children: new Map() }));
+    const cg = tree.get(ck);
+    addOrder(cg, o);
+    const v1 = fieldVal(o, l1Field);
+    if (!cg.children.has(v1)) cg.children.set(v1, Object.assign(newTotals(v1), { key: ck + '||' + v1, children: new Map() }));
+    const mg = cg.children.get(v1);
+    addOrder(mg, o);
+    const v2 = fieldVal(o, l2Field);
+    if (!mg.children.has(v2)) mg.children.set(v2, newTotals(v2));
+    addOrder(mg.children.get(v2), o);
+  });
+  const cgs = Array.from(tree.values()).sort(function (a, b) { return a.label.localeCompare(b.label); });
+  const q = (ps.search || '').trim().toLowerCase();
+  const filterHost = document.getElementById('pivotFilters');
+  if (filterHost) {
+    if (!filterHost.dataset.built) {
+      filterHost.dataset.built = '1';
+      filterHost.innerHTML = '<div class="fgroup"><label>Division</label><div class="dropdown" id="ddPivotDiv"></div></div>' +
+        '<div class="fgroup"><label>Material</label><div class="dropdown" id="ddPivotMaterial"></div></div>' +
+        '<div class="fgroup"><label>Status</label><div class="dropdown" id="ddPivotStatus"></div></div>';
+    }
+    const divs = OPS_DIVISIONS.filter(function (d) { return APP.model.orders.some(function (o) { return o.division === d; }); });
+    const mats = uniqSorted(APP.model.orders.map(function (o) { return o.material; }));
+    const stats = uniqSorted(APP.model.orders.map(function (o) { return o.status; }));
+    initDropdown('ddPivotDiv', 'pivotDiv', [{ value: '', label: 'All divisions' }].concat(divs.map(function (d) { return { value: d, label: d }; })), f.division, function (v) { APP.state.cust.division = v; setupCustFilters(); renderCust(); }, 'All divisions', 'Search division…');
+    initDropdown('ddPivotMaterial', 'pivotMaterial', [{ value: '', label: 'All materials' }].concat(mats.map(function (m) { return { value: m, label: m }; })), f.material, function (v) { APP.state.cust.material = v; renderCust(); }, 'All materials', 'Search material…');
+    initDropdown('ddPivotStatus', 'pivotStatus', [{ value: '', label: 'All statuses' }].concat(stats.map(function (s) { return { value: s, label: s }; })), f.status, function (v) { APP.state.cust.status = v; renderCust(); }, 'All statuses', 'Search status…');
+  }
+  let html = '<div class="pivot-tools"><input class="pivot-search" id="orderPivotSearch" type="search" placeholder="Search customer, material or city…" value="' + esc(ps.search || '') + '">' +
+    '<div class="seg" id="pivotLayoutSeg"><button type="button" data-layout="cmc" class="' + (ps.layout !== 'cmmc' ? 'active' : '') + '">Customer → Material → City</button><button type="button" data-layout="cmmc" class="' + (ps.layout === 'cmmc' ? 'active' : '') + '">Customer → City → Material</button></div>' +
+    '<button class="btn sm" type="button" id="pivotExpandAll">Expand all</button><button class="btn sm" type="button" id="pivotCollapseAll">Collapse all</button>' +
+    '<span class="pivot-hint">Customer → ' + l1Label + ' → ' + l2Label + '</span></div>' +
+    '<div class="pivot-scroll"><table class="pivot"><thead><tr><th>Customer</th><th>' + l1Label + '</th><th>' + l2Label + '</th><th class="num">Order Qty</th><th class="num">Dispatched Qty</th><th class="num">Balance Qty</th><th class="num">In Process Qty</th><th class="num">Approved Qty</th><th class="num">Rejected Qty</th></tr></thead><tbody>';
+  let leafCount = 0;
+  cgs.forEach(function (cg) {
+    const l1s = Array.from(cg.children.values()).sort(function (a, b) { return a.label.localeCompare(b.label); });
+    const cMatch = !q || cg.label.toLowerCase().indexOf(q) >= 0 || l1s.some(function (mg) { return mg.label.toLowerCase().indexOf(q) >= 0 || Array.from(mg.children.values()).some(function (x) { return x.label.toLowerCase().indexOf(q) >= 0; }); });
+    if (!cMatch) return;
+    const cKey = 'C:' + cg.key;
+    const cOpen = ps.open.has(cKey) || (!!q && cg.label.toLowerCase().indexOf(q) < 0);
+    html += '<tr class="pivot-customer"><td><button class="pivot-toggle" type="button" data-piv="' + esc(cKey) + '"><span class="pivot-expander">' + (cOpen ? '−' : '+') + '</span>' + esc(cg.label) + '</button></td><td></td><td></td>' + cells(cg) + '</tr>';
+    if (!cOpen) return;
+    l1s.forEach(function (mg) {
+      const l2s = Array.from(mg.children.values()).sort(function (a, b) { return a.label.localeCompare(b.label); });
+      const m1 = !q || cg.label.toLowerCase().indexOf(q) >= 0 || mg.label.toLowerCase().indexOf(q) >= 0 || l2s.some(function (x) { return x.label.toLowerCase().indexOf(q) >= 0; });
+      if (!m1) return;
+      const mKey = 'M:' + cg.key + '||' + mg.label;
+      const mOpen = ps.open.has(mKey) || (!!q && mg.label.toLowerCase().indexOf(q) < 0 && cg.label.toLowerCase().indexOf(q) < 0);
+      html += '<tr class="pivot-material"><td></td><td><button class="pivot-toggle" type="button" data-piv="' + esc(mKey) + '"><span class="pivot-indent"></span><span class="pivot-expander">' + (mOpen ? '−' : '+') + '</span>' + esc(mg.label) + '</button></td><td></td>' + cells(mg) + '</tr>';
+      if (!mOpen) return;
+      l2s.forEach(function (leaf) {
+        if (q && !(cg.label + ' ' + mg.label + ' ' + leaf.label).toLowerCase().includes(q)) return;
+        leafCount++;
+        html += '<tr class="pivot-leaf"><td></td><td></td><td class="pivot-leaf-label">' + esc(leaf.label) + '</td>' + cells(leaf) + '</tr>';
+      });
+    });
+  });
+  if (!cgs.length) html += '<tr><td class="pivot-empty" colspan="9">No orders match the current filters.</td></tr>';
+  html += '</tbody></table></div>';
+  if (host) host.innerHTML = html;
+  if (subtitle) subtitle.textContent = 'Customer → ' + l1Label + ' → ' + l2Label + ' · click + to expand or collapse';
+  if (controls) controls.innerHTML = '<span class="crumb">' + cgs.length + ' customers · ' + leafCount + ' visible ' + l2Label.toLowerCase() + ' rows</span>';
+  const si = document.getElementById('orderPivotSearch');
+  if (si) {
+    si.addEventListener('input', function () { ps.search = si.value || ''; renderCust(); });
+    const pos = si.selectionStart;
+    si.focus(); try { si.setSelectionRange(pos, pos); } catch (e) { /* ignore */ }
+  }
+  const ea = document.getElementById('pivotExpandAll');
+  if (ea) ea.addEventListener('click', function () { cgs.forEach(function (cg) { ps.open.add('C:' + cg.key); cg.children.forEach(function (mg) { ps.open.add('M:' + cg.key + '||' + mg.label); }); }); renderCust(); });
+  const ca = document.getElementById('pivotCollapseAll');
+  if (ca) ca.addEventListener('click', function () { ps.open.clear(); renderCust(); });
+  const seg = document.getElementById('pivotLayoutSeg');
+  if (seg) seg.querySelectorAll('button[data-layout]').forEach(function (b) { b.addEventListener('click', function () { ps.layout = b.getAttribute('data-layout'); renderCust(); }); });
+  if (host) host.querySelectorAll('[data-piv]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const k = b.getAttribute('data-piv');
+      if (ps.open.has(k)) ps.open.delete(k); else ps.open.add(k);
+      renderCust();
+    });
+  });
+}
+
+/* Order value helpers. Modular so a future grade-wise price source can replace orderValuePerMT(). */
+function orderValuePerMT(o) {
+  if (!isNum(o.orderAmount) || o.orderAmount <= 0) return null;
+  if (!isNum(o.qty) || o.qty <= 0) return null;
+  return o.orderAmount / o.qty;
+}
+function openOrderValue(o) {
+  if (!isOpenOrder(o)) return null;
+  const per = orderValuePerMT(o);
+  const q = o.pending > 0 ? o.pending : 0;
+  if (per === null || q <= 0) return null;
+  return per * q;
+}
+function renderCreditVsOpen(rows, cuMap) {
+  const M = APP.model;
+  const openMap = new Map();
+  let amtMin = null, amtMax = null, amtOrderRows = 0;
+  M.orders.forEach(function (o) {
+    if (orderValuePerMT(o) !== null) {
+      amtOrderRows++;
+      if (isNum(o.date)) {
+        if (amtMin === null || o.date < amtMin) amtMin = o.date;
+        if (amtMax === null || o.date > amtMax) amtMax = o.date;
+      }
+    }
+  });
+  rows.forEach(function (o) {
+    if (!isOpenOrder(o)) return;
+    const k = o.normCustomer || '(blank)';
+    if (!openMap.has(k)) openMap.set(k, { customer: k, openOrders: new Set(), pendingQty: 0, valuedQty: 0, unvaluedQty: 0, openValue: 0, valuedOrders: new Set(), unvaluedOrders: new Set() });
+    const b = openMap.get(k);
+    b.openOrders.add(o.orderNo);
+    const pq = o.pending > 0 ? o.pending : 0;
+    b.pendingQty += pq;
+    const ov = openOrderValue(o);
+    if (ov !== null) { b.openValue += ov; b.valuedQty += pq; b.valuedOrders.add(o.orderNo); }
+    else if (pq > 0) { b.unvaluedQty += pq; b.unvaluedOrders.add(o.orderNo); }
+  });
+  const out = [];
+  const cf = APP.state.cust;
+  openMap.forEach(function (b, k) {
+    const cr = cuMap ? cuMap.get(k) : null;
+    const limit = cr ? cr.limit : 0, exp = cr ? cr.exp : 0;
+    const hasCredit = !!(cr && (limit > 0 || exp !== 0 || cr.limit !== undefined));
+    if (cf.creditBand === 'over' && !(hasCredit && exp > limit)) return;
+    if (cf.creditBand === 'near' && !(hasCredit && limit > 0 && exp <= limit && exp >= 0.8 * limit)) return;
+    if (cf.creditBand === 'within' && !(hasCredit && limit > 0 && exp < 0.8 * limit)) return;
+    if (cf.creditUtil !== '' && cf.creditUtil !== null && cf.creditUtil !== undefined && (!(limit > 0) || (exp / limit * 100) < num(cf.creditUtil))) return;
+    const avail = hasCredit ? (limit - exp) : null;
+    let status = 'No credit data';
+    if (hasCredit) status = creditStatusOf({ limit: limit, exp: exp });
+    const coverage = (avail !== null && b.valuedQty > 0) ? (avail - b.openValue) : null;
+    out.push({
+      customer: k, openOrders: b.openOrders.size, pendingQty: b.pendingQty,
+      valuedQty: b.valuedQty, unvaluedQty: b.unvaluedQty, valuedOrders: b.valuedOrders.size, unvaluedOrders: b.unvaluedOrders.size,
+      limit: hasCredit ? limit : null, exp: hasCredit ? exp : null, available: avail,
+      openValue: b.valuedQty > 0 ? b.openValue : null,
+      coverage: coverage, status: status,
+      util: limit > 0 ? exp / limit * 100 : null
+    });
+  });
+  out.sort(function (a, b) { return (b.openValue || 0) - (a.openValue || 0) || b.pendingQty - a.pendingQty; });
+  const note = document.getElementById('creditOpenNote');
+  if (note) {
+    const span = (amtMin !== null && amtMax !== null) ? (serialToLabel(amtMin) + ' to ' + serialToLabel(amtMax)) : 'no dated Amount rows';
+    const valOpen = out.reduce(function (s, r) { return s + (r.openValue || 0); }, 0);
+    const valQty = out.reduce(function (s, r) { return s + r.valuedQty; }, 0);
+    const unvalQty = out.reduce(function (s, r) { return s + r.unvaluedQty; }, 0);
+    note.innerHTML = 'Order Value per MT = Full Order Amount (tab 1, column K) &divide; Original Order Quantity. Open Order Value = Order Value per MT &times; Remaining Open Order Quantity (rejected and completed orders excluded). ' +
+      'Amount data coverage in the current order scope: <b>' + esc(span) + '</b> (' + fmtInt(amtOrderRows) + ' order rows with valid Amount). ' +
+      'Open orders valued: <b>' + fmt2(valQty) + ' MT</b> = <b>' + esc(fmtAmount(valOpen)) + '</b>. Open quantity without a valid Amount: <b>' + fmt2(unvalQty) + ' MT</b> (shown separately, not valued, not treated as zero). ' +
+      'Credit Coverage / Shortfall = Available Credit &minus; Open Order Value (positive = coverage, negative = shortfall).';
+  }
+  renderTable(document.getElementById('tblCreditOpen'), {
+    id: 'creditOpen', rows: out, pageSize: 10, searchPlaceholder: 'Search customer…',
+    defaultSort: { key: 'openValue', dir: 'desc' }, emptyText: 'No open orders for the current filters.',
+    columns: [
+      { key: 'customer', label: 'Customer', type: 'str', wrap: true },
+      { key: 'limit', label: 'Credit Limit', type: 'num', align: 'right', format: function (v) { return isNum(v) ? esc(fmtAmount(v)) : '—'; } },
+      { key: 'exp', label: 'Used Exposure', type: 'num', align: 'right', format: function (v) { return isNum(v) ? esc(fmtAmount(v)) : '—'; } },
+      { key: 'available', label: 'Available Credit', type: 'num', align: 'right', format: function (v) { return isNum(v) ? esc(fmtAmount(v)) : '—'; } },
+      { key: 'pendingQty', label: 'Open Order Qty (MT)', type: 'num', align: 'right', format: function (v) { return esc(fmt2(v)); } },
+      { key: 'valuedQty', label: 'Valued Open Qty (MT)', type: 'num', align: 'right', format: function (v) { return esc(fmt2(v)); } },
+      { key: 'unvaluedQty', label: 'Open Qty without Amount (MT)', type: 'num', align: 'right', format: function (v) { return v > 0 ? esc(fmt2(v)) : '—'; } },
+      { key: 'openValue', label: 'Open Order Value (\u20B9)', type: 'num', align: 'right', format: function (v) { return isNum(v) ? esc(fmtAmount(v)) : '—'; } },
+      { key: 'coverage', label: 'Credit Coverage / Shortfall', type: 'num', align: 'right', format: function (v) {
+        if (!isNum(v)) return '—';
+        return '<span class="pill ' + (v >= 0 ? 'green' : 'red') + '">' + (v < 0 ? '\u2212' : '') + esc(fmtAmount(Math.abs(v))) + '</span>';
+      } },
+      { key: 'status', label: 'Credit Status', type: 'str', wrap: true },
+      { key: 'openOrders', label: 'Open Orders', type: 'num', align: 'right', format: function (v) { return esc(fmtInt(v)); } }
+    ]
+  });
+}
+function renderCustChartBar() {
+  ensureCustState();
+  const ch = APP.state.cust.chart;
+  const label = [ch.trendMonth, ch.trendDiv].filter(Boolean).join(' \u00B7 ');
+  renderChartBar('chartMatTrendBar', 'Dispatch trend chart filter', label, function () {
+    APP.state.cust.chart.trendMonth = ''; APP.state.cust.chart.trendDiv = ''; renderCust();
+  });
+  const kpiBar = document.getElementById('custKpiBar');
+  if (kpiBar) {
+    const labels = { overdue: 'Overdue Amount: overdue pending invoices', limit: 'Credit Limit: customers with a credit limit', used: 'Used (Exposure): customers with exposure', balance: 'Balance Limit: customers with positive balance' };
+    if (!APP.state.cust.kpi) kpiBar.innerHTML = '<span class="crumb">Click a KPI card to filter its underlying records. Click again or clear to remove the drilldown.</span>';
+    else {
+      kpiBar.innerHTML = '<span class="crumb">KPI drilldown:</span><span class="pill blue">' + esc(labels[APP.state.cust.kpi] || APP.state.cust.kpi) + '</span><button class="btn sm" type="button">Clear KPI drilldown</button>';
+      const kb = kpiBar.querySelector('button');
+      if (kb) kb.addEventListener('click', function () { APP.state.cust.kpi = ''; renderCust(); });
+    }
+  }
+}
+
+/* ---------------- filters setup ---------------- */
+function setupOpsFilters() {
+  const M = APP.model;
+  ensureOpsState();
+  const st = APP.state.ops;
+  const customers = M.customerOptions;
+  const sources = uniqSorted(M.orders.map(function (o) { return o.source; }));
+  const months = uniqSorted(M.orders.map(function (o) { return o.month; })).sort(function (a, b) { return monthOrder(a) - monthOrder(b); });
+  const divs = OPS_DIVISIONS.filter(function (d) { return M.orders.some(function (o) { return o.division === d; }); });
+  const statuses = uniqSorted(M.orders.map(function (o) { return o.status; }));
+  initMultiDropdown('ddOpsCustomer', 'opsCustomer', customers.map(function (c) { return { value: c, label: c }; }), st.customer, function (v) { APP.state.ops.customer = v; renderOps(); }, 'All customers', 'Search customer…');
+  initDropdown('ddOpsDivision', 'opsDivision', [{ value: '', label: 'All divisions' }].concat(divs.map(function (d) { return { value: d, label: d + ' (' + DIV_POLYMER[d] + ')' }; })), st.division, function (v) { APP.state.ops.division = v; renderOps(); }, 'All divisions', 'Search division…');
+  initDropdown('ddOpsStatus', 'opsStatus', [{ value: '', label: 'All statuses' }].concat(statuses.map(function (s) { return { value: s, label: s }; })), st.status, function (v) { APP.state.ops.status = v; renderOps(); }, 'All statuses', 'Search status…');
+  initDropdown('ddOpsSource', 'opsSource', [{ value: '', label: 'All sources' }].concat(sources.map(function (s) { return { value: s, label: s }; })), st.source, function (v) { APP.state.ops.source = v; renderOps(); }, 'All sources', 'Search source…');
+  initMultiDropdown('ddOpsMonth', 'opsMonth', months.map(function (m) { return { value: m, label: m }; }), st.month, function (v) { APP.state.ops.month = v; renderOps(); }, 'All months', 'Search month…');
+  const dates = M.orders.map(function (o) { return o.date; }).filter(isNum);
+  const minDate = dates.length ? serialToYMD(Math.min.apply(null, dates)) : '';
+  const maxDate = dates.length ? serialToYMD(Math.max.apply(null, dates)) : '';
+  const fromEl = document.getElementById('opsFrom'), toEl = document.getElementById('opsTo');
+  if (fromEl) { fromEl.min = minDate; fromEl.max = maxDate; if (fromEl.value !== st.from) fromEl.value = st.from; }
+  if (toEl) { toEl.min = minDate; toEl.max = maxDate; if (toEl.value !== st.to) toEl.value = st.to; }
+}
+function setupCustFilters() {
+  const M = APP.model;
+  ensureCustState();
+  const st = APP.state.cust;
+  const custs = M.customerOptions;
+  const months = uniqSorted(M.orders.map(function (o) { return o.orderMonth; })).sort(function (a, b) { return monthOrder(a) - monthOrder(b); });
+  const divs = OPS_DIVISIONS.filter(function (d) { return M.orders.some(function (o) { return o.division === d; }); });
+  const sources = uniqSorted(M.orders.map(function (o) { return o.source; }));
+  initMultiDropdown('ddCustCustomer', 'custCustomer', custs.map(function (c) { return { value: c, label: c }; }), st.customer, function (v) { APP.state.cust.customer = v; renderCust(); }, 'All customers', 'Search customer…');
+  initMultiDropdown('ddCustMonth', 'custMonth', months.map(function (m) { return { value: m, label: m }; }), st.month, function (v) { APP.state.cust.month = v; renderCust(); }, 'All months', 'Search month…');
+  initDropdown('ddCustDivision', 'custDivision', [{ value: '', label: 'All divisions' }].concat(divs.map(function (d) { return { value: d, label: d + ' (' + DIV_POLYMER[d] + ')' }; })), st.division, function (v) { APP.state.cust.division = v; renderCust(); }, 'All divisions', 'Search division…');
+  initDropdown('ddCustSource', 'custSource', [{ value: '', label: 'All sources' }].concat(sources.map(function (s) { return { value: s, label: s }; })), st.source, function (v) { APP.state.cust.source = v; renderCust(); }, 'All sources', 'Search source…');
+  const dates = M.orders.map(function (o) { return o.date; }).filter(isNum);
+  const minDate = dates.length ? serialToYMD(Math.min.apply(null, dates)) : '';
+  const maxDate = dates.length ? serialToYMD(Math.max.apply(null, dates)) : '';
+  const fromEl = document.getElementById('custFrom'), toEl = document.getElementById('custTo');
+  if (fromEl) { fromEl.min = minDate; fromEl.max = maxDate; if (fromEl.value !== st.from) fromEl.value = st.from; }
+  if (toEl) { toEl.min = minDate; toEl.max = maxDate; if (toEl.value !== st.to) toEl.value = st.to; }
+}
+
+/* ---------------- events override ---------------- */
+function bindEvents() {
+  document.getElementById('tabOps').addEventListener('click', function () { switchView('ops'); });
+  document.getElementById('tabCust').addEventListener('click', function () { switchView('cust'); });
+  document.getElementById('refreshBtn').addEventListener('click', function () { refreshData(); });
+  document.getElementById('downloadReportBtn').addEventListener('click', function () { printDashboardReport(APP.view === 'cust' ? 'cust' : 'ops'); });
+  document.getElementById('downloadFullReportBtn').addEventListener('click', function () { printDashboardReport('full'); });
+  document.getElementById('setupBtn').addEventListener('click', openSetup);
+  document.getElementById('setupClose').addEventListener('click', closeSetup);
+  document.getElementById('setupModal').addEventListener('click', function (ev) { if (ev.target === ev.currentTarget) closeSetup(); });
+  document.getElementById('opsReset').addEventListener('click', function () {
+    APP.state.ops = { customer: [], source: '', from: '', to: '', month: [], division: '', status: '', chartMonth: '', chartStatus: '', fulDiv: '', fulSource: '', fulBand: '', delayStage: 'dispatch', delaySource: '', delayMin: '', actionDays: 2 };
+    const f = document.getElementById('opsFrom'), t = document.getElementById('opsTo'); if (f) f.value = ''; if (t) t.value = '';
+    if (APP.model) { setupOpsFilters(); renderOps(); }
+  });
+  document.getElementById('custReset').addEventListener('click', function () {
+    APP.state.cust = { customer: [], month: [], division: '', source: '', from: '', to: '', material: '', status: '', creditBand: '', creditDiv: '', creditUtil: '', crossOver: '', crossDiv: '', mouDiv: '', mouAhead: '' };
+    const f = document.getElementById('custFrom'), t = document.getElementById('custTo'); if (f) f.value = ''; if (t) t.value = '';
+    if (APP.model) { setupCustFilters(); renderCust(); }
+  });
+  document.getElementById('opsFrom').addEventListener('change', function (ev) { APP.state.ops.from = ev.target.value || ''; if (APP.model) renderOps(); });
+  document.getElementById('opsTo').addEventListener('change', function (ev) { APP.state.ops.to = ev.target.value || ''; if (APP.model) renderOps(); });
+  const cf = document.getElementById('custFrom'), ct = document.getElementById('custTo');
+  if (cf) cf.addEventListener('change', function (ev) { APP.state.cust.from = ev.target.value || ''; if (APP.model) renderCust(); });
+  if (ct) ct.addEventListener('change', function (ev) { APP.state.cust.to = ev.target.value || ''; if (APP.model) renderCust(); });
+  document.addEventListener('click', function (ev) {
+    const k = ev.target.closest('.kpi[data-kpi]');
+    if (!k) return;
+    const v = k.getAttribute('data-kpi');
+    if (APP.view === 'ops') { ensureOpsState(); APP.state.ops.kpi = (APP.state.ops.kpi === v) ? '' : v; renderOps(); }
+    else { ensureCustState(); APP.state.cust.kpi = (APP.state.cust.kpi === v) ? '' : v; renderCust(); }
+  });
+  document.addEventListener('click', function (ev) { if (!ev.target.closest('.dropdown')) ddCloseAll(null); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { ddCloseAll(null); closeSetup(); } });
+}
 
 </script>
 </body>
