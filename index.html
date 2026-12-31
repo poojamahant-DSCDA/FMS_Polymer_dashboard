@@ -412,6 +412,66 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
 .dd-panel{max-width:560px}
 .dd-opt{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3}
 
+/* ---------- Design audit fixes (presentation only) ---------- */
+#viewOps div.grid.row2:has(#wrapAvgDelay){grid-template-columns:minmax(0,1fr) minmax(0,1.45fr)}
+#viewOps div.grid.row2:has(#tblStageDelay){align-items:stretch}
+#viewOps .grid.rowops{align-items:stretch}
+#tblTopDelayed .tbl-scroll{max-height:296px}
+.rowcust2{grid-template-columns:minmax(0,1.4fr) minmax(0,1.3fr);align-items:stretch}
+.rowcust4{grid-template-columns:minmax(0,1fr)}
+.view > h2{font:700 19px 'Source Serif 4',Georgia,serif !important;color:var(--navy);letter-spacing:-.01em;margin:20px 0 10px !important}
+#tblTargets table.dt,#tblCreditOpen table.dt{font-size:11.5px}
+#tblTargets table.dt th,#tblCreditOpen table.dt th{white-space:normal;vertical-align:bottom;line-height:1.25;padding:6px 6px}
+#tblTargets table.dt td,#tblCreditOpen table.dt td{padding:6px 6px}
+@media(min-width:1021px) and (max-width:1180px){
+  .kpis.four .kv{font-size:24px}
+}
+@media(min-width:1021px){
+  #opsFilters{gap:10px 10px}
+  #opsFilters .fgroup{min-width:0}
+  #opsFilters .dropdown{min-width:156px}
+  #opsFilters .fgroup.date{min-width:138px}
+}
+@media(max-width:1020px){
+  #viewOps div.grid.row2:has(#wrapAvgDelay){grid-template-columns:minmax(0,1fr)}
+  .rowcust2{grid-template-columns:minmax(0,1fr)}
+}
+
+/* ---------- Unified chart-card layout system (shared by O2D and D2C) ---------- */
+:root{
+  --chart-pad-x:20px; --chart-pad-top:18px; --chart-pad-bottom:20px;
+  --chart-gap:16px; --chart-title-h:48px; --chart-h:330px;
+}
+.grid{gap:var(--chart-gap)}
+.grid.mb14{margin-bottom:var(--chart-gap)}
+.grid.row2,.grid.row3,.grid.rowops,.grid.rowcust2{align-items:stretch}
+.grid.row2 > .panel,.grid.row3 > .panel,.grid.rowops > .panel,.grid.rowcust2 > .panel{min-width:0}
+.panel.chart-card{
+  display:flex; flex-direction:column; height:100%; min-width:0;
+  padding:var(--chart-pad-top) var(--chart-pad-x) var(--chart-pad-bottom);
+}
+.panel.chart-card > h2{
+  flex:0 0 auto; margin:0 0 12px; min-height:var(--chart-title-h);
+  align-items:flex-start; line-height:1.3;
+}
+.panel.chart-card > .chart-wrap{
+  flex:1 1 auto; width:100%; min-height:var(--chart-h);
+  height:var(--chart-h) !important; margin:0;
+}
+.panel.chart-card > .drill-controls{flex:0 0 auto; margin:8px 0 0}
+.panel.chart-card > .drill-controls:empty{display:none}
+@media(max-width:1180px){
+  .grid.row2,.grid.row3,.grid.rowops,.grid.rowcust2{grid-template-columns:minmax(0,1fr)}
+  #viewOps div.grid.row2:has(#wrapAvgDelay){grid-template-columns:minmax(0,1fr)}
+  :root{--chart-title-h:0px}
+  .panel.chart-card > h2{min-height:0}
+}
+@media(max-width:1020px){
+  :root{--chart-h:320px}
+}
+@media(max-width:680px){
+  :root{--chart-h:280px;--chart-pad-x:14px;--chart-pad-top:14px;--chart-pad-bottom:16px}
+}
 </style>
 </head>
 <body>
@@ -488,7 +548,7 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
     <div id="opsKpiBar" class="drill-controls"></div>
 
     <div class="grid row2 mb14">
-      <div class="panel">
+      <div class="panel chart-card">
         <h2>Avg delay by stage <span class="sub">days late per stage &middot; month = sheet Month column</span></h2>
         <div class="chart-wrap" id="wrapAvgDelay" style="height:320px"><canvas id="chartAvgDelay"></canvas></div>
         <div id="chartAvgDelayBar" class="drill-controls"></div>
@@ -501,12 +561,12 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
     </div>
 
     <div class="grid row2 mb14">
-      <div class="panel">
+      <div class="panel chart-card">
         <h2>Orders by status <span class="sub">order rows</span></h2>
         <div class="chart-wrap" id="wrapStatus" style="height:300px"><canvas id="chartStatus"></canvas></div>
         <div id="chartStatusBar" class="drill-controls"></div>
       </div>
-      <div class="panel">
+      <div class="panel chart-card">
         <h2>Qty over time <span class="sub">MT by month</span></h2>
         <div class="chart-wrap" id="wrapQtyTrend" style="height:300px"><canvas id="chartQtyTrend"></canvas></div>
         <div id="chartQtyTrendBar" class="drill-controls"></div>
@@ -520,7 +580,7 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
         <h2>Stage-wise delay analysis <span class="sub">filtered orders</span></h2>
         <div id="tblStageDelay"></div>
       </div>
-      <div class="panel">
+      <div class="panel chart-card">
         <h2>Pending order ageing <span class="sub">open orders with pending quantity</span></h2>
         <div class="chart-wrap" id="wrapAgeing" style="height:255px"><canvas id="chartAgeing"></canvas></div>
         <div id="chartAgeingBar" class="drill-controls"></div>
@@ -528,7 +588,7 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
       </div>
     </div>
     <div class="grid rowops mb14">
-      <div class="panel">
+      <div class="panel chart-card">
         <h2>Monthly dispatch achievement <span class="sub">dispatched &divide; ordered per month</span></h2>
         <div class="chart-wrap" id="wrapMonthlyAch" style="height:265px"><canvas id="chartMonthlyAch"></canvas></div>
         <div id="chartMonthlyAchBar" class="drill-controls"></div>
@@ -611,7 +671,7 @@ footer.foot{border-color:var(--border);font-size:11px;color:var(--muted)}
         <h2>Customer credit by division <span class="sub">Customer_360_Credit</span></h2>
         <div id="tblCreditDivision"></div>
       </div>
-      <div class="panel">
+      <div class="panel chart-card">
         <h2>Division-wise monthly dispatch trend <span class="sub">MT dispatched by division</span></h2>
         <div class="chart-wrap" id="wrapMatTrend" style="height:330px"><canvas id="chartMatTrend"></canvas></div>
         <div id="chartMatTrendBar" class="drill-controls"></div>
@@ -2992,15 +3052,15 @@ function renderMouPacing(rows) {
     defaultSort: { key: 'annual', dir: 'desc' }, emptyText: 'No MOU rows match the current filters.',
     columns: [
       { key: 'customer', label: 'Customer', type: 'str', wrap: true },
-      { key: 'division', label: 'Grade / Division', type: 'str' },
-      { key: 'period', label: 'MOU Period', type: 'str' },
-      { key: 'annual', label: 'MOU Target Qty (MT)', type: 'num', align: 'right', format: function (v) { return esc(fmtAmount(v)); } },
-      { key: 'lifted', label: 'FY-to-Date Lifted (MT)', type: 'num', align: 'right', format: function (v) { return esc(fmt2(v)); } },
-      { key: 'remaining', label: 'Remaining MOU Qty (MT)', type: 'num', align: 'right', format: function (v) { return esc(fmt2(v)); } },
+      { key: 'division', label: 'Grade', type: 'str' },
+      { key: 'period', label: 'Period', type: 'str' },
+      { key: 'annual', label: 'Target (MT)', type: 'num', align: 'right', format: function (v) { return esc(fmtAmount(v)); } },
+      { key: 'lifted', label: 'Lifted FYTD (MT)', type: 'num', align: 'right', format: function (v) { return esc(fmt2(v)); } },
+      { key: 'remaining', label: 'Remaining (MT)', type: 'num', align: 'right', format: function (v) { return esc(fmt2(v)); } },
       { key: 'progress', label: 'Progress %', type: 'num', align: 'right', format: function (v) { return isNum(v) ? esc(fmtPct(v)) : '—'; } },
-      { key: 'expected', label: 'Expected by Month ' + (elapsedLabel()) + ' (MT)', type: 'num', align: 'right', format: function (v) { return esc(fmt2(v)); } },
+      { key: 'expected', label: 'Expected (MT)', type: 'num', align: 'right', format: function (v) { return esc(fmt2(v)); } },
       { key: 'variance', label: 'Variance (MT)', type: 'num', align: 'right', format: function (v) { return (v > 0 ? '+' : '') + esc(fmt2(v)); } },
-      { key: 'status', label: 'Ahead / Behind / No Lift', type: 'str', format: function (v) {
+      { key: 'status', label: 'Status', type: 'str', format: function (v) {
         const cls = v === 'Ahead' || v === 'Fully lifted' ? 'green' : v === 'Behind' ? 'red' : 'grey';
         return '<span class="pill ' + cls + '">' + esc(v) + '</span>';
       } }
@@ -3532,11 +3592,11 @@ function renderCreditVsOpen(rows, cuMap) {
       { key: 'limit', label: 'Credit Limit', type: 'num', align: 'right', format: function (v) { return isNum(v) ? esc(fmtAmount(v)) : '—'; } },
       { key: 'exp', label: 'Used Exposure', type: 'num', align: 'right', format: function (v) { return isNum(v) ? esc(fmtAmount(v)) : '—'; } },
       { key: 'available', label: 'Available Credit', type: 'num', align: 'right', format: function (v) { return isNum(v) ? esc(fmtAmount(v)) : '—'; } },
-      { key: 'pendingQty', label: 'Open Order Qty (MT)', type: 'num', align: 'right', format: function (v) { return esc(fmt2(v)); } },
-      { key: 'valuedQty', label: 'Valued Open Qty (MT)', type: 'num', align: 'right', format: function (v) { return esc(fmt2(v)); } },
-      { key: 'unvaluedQty', label: 'Open Qty without Amount (MT)', type: 'num', align: 'right', format: function (v) { return v > 0 ? esc(fmt2(v)) : '—'; } },
-      { key: 'openValue', label: 'Open Order Value (\u20B9)', type: 'num', align: 'right', format: function (v) { return isNum(v) ? esc(fmtAmount(v)) : '—'; } },
-      { key: 'coverage', label: 'Credit Coverage / Shortfall', type: 'num', align: 'right', format: function (v) {
+      { key: 'pendingQty', label: 'Open Qty (MT)', type: 'num', align: 'right', format: function (v) { return esc(fmt2(v)); } },
+      { key: 'valuedQty', label: 'Valued Qty (MT)', type: 'num', align: 'right', format: function (v) { return esc(fmt2(v)); } },
+      { key: 'unvaluedQty', label: 'Unvalued Qty (MT)', type: 'num', align: 'right', format: function (v) { return v > 0 ? esc(fmt2(v)) : '—'; } },
+      { key: 'openValue', label: 'Open Value (\u20B9)', type: 'num', align: 'right', format: function (v) { return isNum(v) ? esc(fmtAmount(v)) : '—'; } },
+      { key: 'coverage', label: 'Coverage / Shortfall', type: 'num', align: 'right', format: function (v) {
         if (!isNum(v)) return '—';
         return '<span class="pill ' + (v >= 0 ? 'green' : 'red') + '">' + (v < 0 ? '\u2212' : '') + esc(fmtAmount(Math.abs(v))) + '</span>';
       } },
